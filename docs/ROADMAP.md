@@ -29,5 +29,8 @@ Na etapa 09, incluir amostras sob demanda antes e depois de aplicar perfis: mem�
 ## Blindagem obrigatória antes do executor
 Implementar e validar [PROTECTION.md](PROTECTION.md) em etapa própria antes de qualquer mutação real: descoberta ampla somente leitura, proteção crítica independente de permissões, análise de efeitos indiretos e consumidores ativos, bloqueio por incerteza e revalidação. Não postergar essa entrega para depois do executor.
 
+## Compatibilidade e contratos de distribuição
+Garuda Linux é plataforma prioritária; demais distribuições não são presumidas compatíveis. Implementar descoberta de capacidades e contratos declarativos versionados conforme [DISTRIBUTION_CONTRACTS.md](DISTRIBUTION_CONTRACTS.md), com README separado de autoria/importação e validação, antes do executor real. Contratos externos apenas acrescentam proteção e conhecimento conservador; nunca concedem autorização. Validação Garuda real é requisito de lançamento.
+
 ## Critérios de lançamento
 CI verde, contratos documentados, teste manual de operações suportadas em ambiente Linux controlado, autenticação validada, nenhuma alteração surpresa durante instalação, privacidade revisada e limitações documentadas.
