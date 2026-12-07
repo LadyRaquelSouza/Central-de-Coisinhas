@@ -136,7 +136,7 @@ def main(argv=None):
     try:
         from PySide6.QtWidgets import QApplication
     except ImportError:
-        print("GUI opcional: instale PySide6 no ambiente Python.", file=sys.stderr)
+        print("GUI opcional: instale PySide6-Essentials no ambiente Python.", file=sys.stderr)
         return 1
     app = QApplication([sys.argv[0]])
     window = create_window()
