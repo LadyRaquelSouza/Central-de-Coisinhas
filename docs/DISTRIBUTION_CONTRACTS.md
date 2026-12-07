@@ -1,0 +1,15 @@
+# Contratos de distribuição
+
+## Objetivo e suporte
+Garuda Linux é a plataforma de referência, com KDE Plasma como ambiente prioritário. Compatibilidade com outras Arch-based é desejável, mas não presumida; outras distribuições systemd poderão ser suportadas por contratos validados. Sistemas sem systemd ficam fora do escopo inicial. Nenhuma alegação de compatibilidade completa antes de testes reais documentados por ambiente.
+
+## Arquitetura proposta
+Núcleo independente da distribuição, contrato Garuda mantido no projeto, contratos adicionais declarativos e descoberta local. Identificar distribuição por os-release (ID, VERSION_ID quando disponível, ID_LIKE como indício, nunca como prova de equivalência), capacidades efetivas e ambiente de sessão. Identidade ou versão desconhecida, incompatibilidade ou contrato ausente implicam modo conservador de consulta; nenhuma autorização automática.
+
+Contrato é JSON versionado, com esquema estrito, tamanho limitado, campos conhecidos e validação sem executar comandos. Campos candidatos: identidade do contrato, versão de esquema, distribuições/versões compatíveis, capacidades esperadas, recursos canônicos protegidos, relações adicionais conservadoras, categorias, descrições e referências técnicas. O formato definitivo será estabelecido antes da implementação, com exemplos exclusivamente sintéticos ou informações públicas verificadas. Não incluir inventários privados, credenciais, logs, caminhos pessoais ou dados de máquinas.
+
+## Segurança e confiança
+Contratos externos são dados não confiáveis. Importação local explícita, visualização do conteúdo e das diferenças, validação e confirmação antes da ativação; sem downloads automáticos, scripts, hooks, shell, comandos arbitrários ou elevação. Rejeitar campos desconhecidos, identidades inválidas, versões incompatíveis, conflitos e ambiguidades. Separar contratos incluídos e revisados no projeto de contratos externos. Contratos externos podem acrescentar restrições e relações conservadoras, nunca remover blindagem fundamental, liberar ações, substituir evidências reais ou declarar ausência de consumidores. A classificação de capacidade não é autorização. Operações específicas novas requerem adaptador implementado e revisado no código. Ausência de evidência implica bloqueio de mutações. Contratos importados permanecem em armazenamento privado local; exportação somente explícita e sem dados privados.
+
+## Validação e contribuição
+Documentar esquema, campos, exemplos, procedimento de importação, limites, compatibilidade e matriz de testes em README separado para autores de contratos. Testar Garuda em ambiente controlado, incluindo variações observáveis de instalação, KDE, escopos systemd, dependências, recursos protegidos e falhas de descoberta. Usar VM/unidades descartáveis para mutações, não serviços essenciais do computador cotidiano. Validar contratos adicionais individualmente; não confundir reconhecimento com suporte certificado. A implementação da blindagem e dos contratos antecede qualquer executor real. Este documento é proposta arquitetural, não funcionalidade implementada.
