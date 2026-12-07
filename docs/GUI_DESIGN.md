@@ -1,0 +1,3 @@
+# Direção visual da etapa 11
+
+Interface leve, com tema nativo como opção e uma variante escura inspirada na paleta do conhecido papel de parede de dragão do Garuda Linux: violeta, roxo, magenta e rosa. A referência é cromática, não uma obrigação de reproduzir ou distribuir o wallpaper, logotipo ou outros ativos. Paleta exata será escolhida na etapa GUI, com contraste legível e estados de segurança distinguíveis por texto e ícones, não apenas cor. Evitar animações, transparências e efeitos pesados. Manter compatibilidade com outros desktops e distribuições. Nenhuma dependência gráfica introduzida nesta etapa.
