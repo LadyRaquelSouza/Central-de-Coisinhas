@@ -9,7 +9,7 @@ PAGES = (
     ("Snapshots", "Snapshots", "Registros locais de estados observados."),
     ("Diagnósticos", "Diagnósticos", "Métricas e logs sob demanda."),
 )
-THEMES = ("native", "dragon")
+THEMES = ("light", "dark", "native")
 
 
 def create_window():
@@ -39,8 +39,9 @@ def create_window():
     header.addWidget(heading, 1)
     theme_label = QLabel("Tema:")
     theme = QComboBox()
+    theme.addItem("Padrão claro", "light")
+    theme.addItem("Padrão escuro", "dark")
     theme.addItem("Nativo", "native")
-    theme.addItem("Dragão", "dragon")
     theme_label.setBuddy(theme)
     header.addWidget(theme_label)
     header.addWidget(theme)
@@ -95,17 +96,33 @@ def create_window():
             QPalette.ColorRole.ToolTipText: "#f3dffb",
             QPalette.ColorRole.Link: "#f472b6",
         }
+        light = theme.itemData(index) == "light"
+        if light:
+            roles.update({
+                QPalette.ColorRole.Window: "#f8f3fc",
+                QPalette.ColorRole.WindowText: "#302141",
+                QPalette.ColorRole.Base: "#ffffff",
+                QPalette.ColorRole.AlternateBase: "#efe4f7",
+                QPalette.ColorRole.Text: "#302141",
+                QPalette.ColorRole.Button: "#efe4f7",
+                QPalette.ColorRole.ButtonText: "#302141",
+                QPalette.ColorRole.Highlight: "#7739b8",
+                QPalette.ColorRole.ToolTipBase: "#ffffff",
+                QPalette.ColorRole.ToolTipText: "#302141",
+                QPalette.ColorRole.Link: "#a21caf",
+            })
         for role, color in roles.items():
             palette.setColor(role, QColor(color))
         for role in (QPalette.ColorRole.Text, QPalette.ColorRole.WindowText,
                      QPalette.ColorRole.ButtonText):
-            palette.setColor(QPalette.ColorGroup.Disabled, role, QColor("#a99bb9"))
+            palette.setColor(QPalette.ColorGroup.Disabled, role, QColor("#756580" if light else "#a99bb9"))
         app.setPalette(palette)
         window.setStyleSheet("QListWidget::item { padding: 9px; }"
                              "QListWidget::item:selected { background: #7739b8; color: white; }"
                              "QComboBox { border: 1px solid #a855f7; padding: 4px; }")
 
     theme.currentIndexChanged.connect(apply_theme)
+    theme.setCurrentIndex(THEMES.index("dark"))
     window.navigation = navigation
     window.pages = stack
     window.theme_selector = theme
@@ -114,7 +131,7 @@ def create_window():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Central de Coisinhas GUI")
-    parser.add_argument("--theme", choices=THEMES, default="native")
+    parser.add_argument("--theme", choices=THEMES, default="dark")
     args = parser.parse_args(argv)
     try:
         from PySide6.QtWidgets import QApplication
