@@ -18,7 +18,7 @@ class GuiContractTests(unittest.TestCase):
 
     def test_navigation_contract(self):
         self.assertEqual(len(gui.PAGES), 5)
-        self.assertEqual(gui.THEMES, ("native", "dragon"))
+        self.assertEqual(gui.THEMES, ("light", "dark", "native"))
 
 
 class QtSmokeTests(unittest.TestCase):
@@ -39,12 +39,15 @@ class QtSmokeTests(unittest.TestCase):
         with patch("subprocess.Popen", side_effect=AssertionError("No service queries")):
             window = gui.create_window()
             try:
+                self.assertEqual(window.theme_selector.currentData(), "dark")
                 self.assertEqual(window.pages.count(), 5)
                 window.navigation.setCurrentRow(3)
                 self.assertEqual(window.pages.currentIndex(), 3)
                 window.theme_selector.setCurrentIndex(1)
                 self.assertEqual(self.app.palette().color(QPalette.ColorRole.Window).name(), "#161122")
                 window.theme_selector.setCurrentIndex(0)
+                self.assertEqual(self.app.palette().color(QPalette.ColorRole.Window).name(), "#f8f3fc")
+                window.theme_selector.setCurrentIndex(2)
                 self.assertEqual(self.app.palette(), original)
             finally:
                 window.close()
