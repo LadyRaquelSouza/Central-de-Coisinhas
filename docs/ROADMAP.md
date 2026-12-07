@@ -12,7 +12,7 @@ Cada etapa deve ter PR próprio, revisão do diff, testes aplicáveis e registro
 | 06 | Descoberta e cadastro local | Concluída |
 | 07 | Dependências e ações agrupadas | Concluída |
 | 08 | Perfis e snapshots (persistência privada) | Concluída |
-| 09 | Diagnósticos, memória e logs (09A métricas) | Em revisão |
+| 09 | Diagnósticos, memória e logs (09B unidades e journal) | Em revisão |
 | 10 | CLI | Pendente |
 | 11 | GUI leve | Pendente |
 | 12 | Integrações específicas de aplicativos | Pendente |
@@ -21,7 +21,7 @@ Cada etapa deve ter PR próprio, revisão do diff, testes aplicáveis e registro
 | 15 | Primeira versão estável | Pendente |
 
 ## Próxima ação
-Após CI verde, revisão e merge da etapa 09A, iniciar 09B: memória por unidade systemd e logs limitados sob demanda. Contrato em [METRICS.md](METRICS.md). Contrato em [PROFILES.md](PROFILES.md). Contrato de dependências em [GROUPS.md](GROUPS.md); coleta real e validação de relações indiretas continuam pendentes antes do executor. Cadastro local em [REGISTRY.md](REGISTRY.md). Contrato XDG em [XDG.md](XDG.md). O executor de mutações será introduzido somente após validação de cadastro, políticas e dependências. Contratos em [CORE.md](CORE.md) e [SYSTEMD.md](SYSTEMD.md); decisões tecnológicas em [DEVELOPMENT.md](DEVELOPMENT.md).
+Após CI verde, revisão e merge da etapa 09B, iniciar etapa 10: CLI para consultas, cadastro e planos revisáveis; nenhuma mutação de serviços até cumprir as condições de segurança. Contrato em [DIAGNOSTICS.md](DIAGNOSTICS.md). Contrato em [METRICS.md](METRICS.md). Contrato em [PROFILES.md](PROFILES.md). Contrato de dependências em [GROUPS.md](GROUPS.md); coleta real e validação de relações indiretas continuam pendentes antes do executor. Cadastro local em [REGISTRY.md](REGISTRY.md). Contrato XDG em [XDG.md](XDG.md). O executor de mutações será introduzido somente após validação de cadastro, políticas e dependências. Contratos em [CORE.md](CORE.md) e [SYSTEMD.md](SYSTEMD.md); decisões tecnológicas em [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Diagnóstico e perfis
 Na etapa 09, incluir amostras sob demanda antes e depois de aplicar perfis: memória disponível, swap ocupada e atividade de swap, CPU ociosa e memória por serviço quando disponível. Distinguir métricas cumulativas de intervalares e registrar condições de comparação. Sem monitor residente ou envio de medições; dados permanecem locais.
