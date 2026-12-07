@@ -1,0 +1,19 @@
+# Local-only data (defense in depth; keep outside the checkout)
+/local/
+/private/
+/snapshots/
+/logs/
+*.local.json
+*.local.toml
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+*.bak
+__pycache__/
+.venv/
+.pytest_cache/
+/build/
+/dist/
