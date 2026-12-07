@@ -7,3 +7,6 @@ Qt Widgets com PySide6 opcional (requirements-gui.txt), sem dependência para CL
 
 ### Correção do ambiente de testes
 O primeiro smoke test falhou na importação de QtWidgets por ausência de libEGL.so.1 no runner. O workflow instala bibliotecas gráficas mínimas no Ubuntu de CI; isso não altera a máquina do usuário. A dependência Python passa a PySide6-Essentials, suficiente para Qt Widgets, sem WebEngine, PDF ou Addons. O teste gráfico continua obrigatório e não é ignorado em caso de falha. Validar novamente ambos os workflows antes do merge.
+
+## 11B: recursos
+Consulta explícita por identificador systemd ou XDG, descoberta XDG, listagem e cadastro protegido local. Uma tarefa por janela, QThread sob demanda, entrega por sinais à thread gráfica. Fechamento bloqueado durante tarefa, sem cancelamento forçado. Sem consulta automática, edição de políticas ou mutação de serviços. Cadastro ainda pressupõe escritor único, inclusive entre CLI e GUI; inventário systemd amplo e coleta de dependências permanecem pendentes. Testes Qt com backend sintético e diretório temporário.
