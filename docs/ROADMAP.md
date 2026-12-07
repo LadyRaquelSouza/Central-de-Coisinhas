@@ -6,8 +6,8 @@ Cada etapa deve ter PR próprio, revisão do diff, testes aplicáveis e registro
 |---|---|---|
 | 01 | Arquitetura, privacidade e contratos | Concluída |
 | 02 | Estrutura, escolha de linguagem, testes simulados e CI | Concluída |
-| 03 | Núcleo e planejamento de ações | Em revisão |
-| 04 | Adaptadores systemd usuário/sistema/socket | Pendente |
+| 03 | Núcleo e planejamento de ações | Concluída |
+| 04 | Adaptadores systemd usuário/sistema/socket (consulta) | Em revisão |
 | 05 | Adaptador XDG Autostart | Pendente |
 | 06 | Descoberta e cadastro local | Pendente |
 | 07 | Dependências e ações agrupadas | Pendente |
@@ -21,7 +21,10 @@ Cada etapa deve ter PR próprio, revisão do diff, testes aplicáveis e registro
 | 15 | Primeira versão estável | Pendente |
 
 ## Próxima ação
-Após CI verde, revisão e merge da etapa 03, iniciar etapa 04: observação systemd por adaptador injetável, com testes simulados e sem mutações reais até validação das políticas e dependências. Contratos em [CORE.md](CORE.md); decisões tecnológicas em [DEVELOPMENT.md](DEVELOPMENT.md).
+Após CI verde, revisão e merge da etapa 04, iniciar etapa 05: adaptador XDG Autostart, inicialmente observacional. O executor de mutações será introduzido somente após validação de cadastro, políticas e dependências. Contratos em [CORE.md](CORE.md) e [SYSTEMD.md](SYSTEMD.md); decisões tecnológicas em [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## Diagnóstico e perfis
+Na etapa 09, incluir amostras sob demanda antes e depois de aplicar perfis: memória disponível, swap ocupada e atividade de swap, CPU ociosa e memória por serviço quando disponível. Distinguir métricas cumulativas de intervalares e registrar condições de comparação. Sem monitor residente ou envio de medições; dados permanecem locais.
 
 ## Critérios de lançamento
 CI verde, contratos documentados, teste manual de operações suportadas em ambiente Linux controlado, autenticação validada, nenhuma alteração surpresa durante instalação, privacidade revisada e limitações documentadas.
