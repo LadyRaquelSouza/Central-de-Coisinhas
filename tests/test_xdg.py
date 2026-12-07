@@ -1,0 +1,95 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+from central_de_coisinhas.xdg import Eligibility, config_roots, discover, valid_id
+
+
+class XdgTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.home = Path(self.temp.name)
+        self.user = self.home / "user"
+        self.system = self.home / "system"
+        self.roots = (self.user, self.system)
+
+    def write(self, root, text, name="example.desktop"):
+        directory = root / "autostart"
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / name).write_text(text, encoding="utf-8")
+
+    def standard(self, extra=""):
+        return "[Desktop Entry]\nType=Application\nName=Example\nExec=example\n" + extra
+
+    def entry(self, desktops=("KDE",), executable=Mock(return_value="/fake/example")):
+        return discover(self.roots, desktops, executable).entries[0]
+
+    def test_defaults_and_relative_values(self):
+        self.assertEqual(config_roots({}, self.home), (self.home / ".config", Path("/etc/xdg")))
+        self.assertEqual(config_roots({"XDG_CONFIG_HOME": "relative", "XDG_CONFIG_DIRS": "relative:/etc/xdg:/etc/xdg"}, self.home),
+                         (self.home / ".config", Path("/etc/xdg")))
+
+    def test_hidden_override_wins(self):
+        self.write(self.system, self.standard())
+        self.write(self.user, "[Desktop Entry]\nHidden=true\n")
+        result = self.entry()
+        self.assertTrue(result.user_override)
+        self.assertIs(result.eligibility, Eligibility.HIDDEN)
+
+    def test_system_entry_and_desktop_filter(self):
+        self.write(self.system, self.standard("OnlyShowIn=KDE;\n"))
+        self.assertFalse(self.entry().user_override)
+        self.assertIs(self.entry().eligibility, Eligibility.ELIGIBLE)
+        self.assertIs(self.entry(("GNOME",)).eligibility, Eligibility.DESKTOP_EXCLUDED)
+        self.assertIs(self.entry(()).eligibility, Eligibility.UNKNOWN)
+
+    def test_not_show_in(self):
+        self.write(self.system, self.standard("NotShowIn=KDE;\n"))
+        self.assertIs(self.entry().eligibility, Eligibility.DESKTOP_EXCLUDED)
+
+    def test_try_exec(self):
+        self.write(self.system, self.standard("TryExec=example\n"))
+        checker = Mock(return_value=None)
+        self.assertIs(self.entry(executable=checker).eligibility, Eligibility.EXECUTABLE_MISSING)
+        checker.assert_called_once_with("example")
+
+    def test_unsupported_conditions(self):
+        self.write(self.system, self.standard("AutostartCondition=example\n"))
+        self.assertIs(self.entry().eligibility, Eligibility.UNKNOWN)
+
+    def test_invalid_override_does_not_fall_back(self):
+        self.write(self.system, self.standard())
+        self.write(self.user, "broken")
+        self.assertIs(self.entry().eligibility, Eligibility.UNKNOWN)
+
+    def test_missing_exec(self):
+        self.write(self.system, "[Desktop Entry]\nType=Application\n")
+        self.assertIs(self.entry().eligibility, Eligibility.UNKNOWN)
+
+    def test_duplicates_and_conflicting_filters(self):
+        for extra in ("Exec=other\n", "OnlyShowIn=KDE;\nNotShowIn=KDE;\n"):
+            self.write(self.system, self.standard(extra))
+            self.assertIs(self.entry().eligibility, Eligibility.UNKNOWN)
+
+    def test_missing_directories(self):
+        result = discover(self.roots)
+        self.assertTrue(result.complete)
+        self.assertEqual(result.entries, ())
+
+    def test_unreadable_directory(self):
+        with patch("pathlib.Path.iterdir", side_effect=PermissionError):
+            self.assertFalse(discover(self.roots).complete)
+
+    def test_id_validation(self):
+        self.assertTrue(valid_id("org.example.App.desktop"))
+        for value in ("../example.desktop", "-example.desktop", "x.desktop/other"):
+            self.assertFalse(valid_id(value))
+
+    def test_no_execution_or_writes(self):
+        self.write(self.system, self.standard())
+        path = self.system / "autostart" / "example.desktop"
+        before = path.read_bytes()
+        with patch("subprocess.Popen", side_effect=AssertionError("No execution")):
+            self.assertIs(self.entry().eligibility, Eligibility.ELIGIBLE)
+        self.assertEqual(path.read_bytes(), before)
