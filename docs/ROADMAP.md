@@ -9,8 +9,8 @@ Cada etapa deve ter PR próprio, revisão do diff, testes aplicáveis e registro
 | 03 | Núcleo e planejamento de ações | Concluída |
 | 04 | Adaptadores systemd usuário/sistema/socket (consulta) | Concluída |
 | 05 | Adaptador XDG Autostart (consulta) | Concluída |
-| 06 | Descoberta e cadastro local | Em revisão |
-| 07 | Dependências e ações agrupadas | Pendente |
+| 06 | Descoberta e cadastro local | Concluída |
+| 07 | Dependências e ações agrupadas | Em revisão |
 | 08 | Perfis e snapshots | Pendente |
 | 09 | Diagnósticos, memória e logs | Pendente |
 | 10 | CLI | Pendente |
@@ -21,7 +21,7 @@ Cada etapa deve ter PR próprio, revisão do diff, testes aplicáveis e registro
 | 15 | Primeira versão estável | Pendente |
 
 ## Próxima ação
-Após CI verde, revisão e merge da etapa 06, iniciar etapa 07: dependências e planejamento de ações agrupadas, com bloqueio conservador de dependências desconhecidas e compartilhadas. Cadastro local em [REGISTRY.md](REGISTRY.md). Contrato XDG em [XDG.md](XDG.md). O executor de mutações será introduzido somente após validação de cadastro, políticas e dependências. Contratos em [CORE.md](CORE.md) e [SYSTEMD.md](SYSTEMD.md); decisões tecnológicas em [DEVELOPMENT.md](DEVELOPMENT.md).
+Após CI verde, revisão e merge da etapa 07, iniciar etapa 08: perfis e snapshots locais, com restauração mediante plano revisável. Contrato de dependências em [GROUPS.md](GROUPS.md); coleta real e validação de relações indiretas continuam pendentes antes do executor. Cadastro local em [REGISTRY.md](REGISTRY.md). Contrato XDG em [XDG.md](XDG.md). O executor de mutações será introduzido somente após validação de cadastro, políticas e dependências. Contratos em [CORE.md](CORE.md) e [SYSTEMD.md](SYSTEMD.md); decisões tecnológicas em [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Diagnóstico e perfis
 Na etapa 09, incluir amostras sob demanda antes e depois de aplicar perfis: memória disponível, swap ocupada e atividade de swap, CPU ociosa e memória por serviço quando disponível. Distinguir métricas cumulativas de intervalares e registrar condições de comparação. Sem monitor residente ou envio de medições; dados permanecem locais.
