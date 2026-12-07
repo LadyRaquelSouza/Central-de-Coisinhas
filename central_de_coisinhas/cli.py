@@ -12,6 +12,7 @@ from .xdg import config_roots, discover
 from .metrics import sample
 from .diagnostics import unit_memory, unit_logs, MAX_LINES
 from .registry import read_registry, registry_path
+from .cli_management import add_commands, handle
 
 
 def unit_options(parser):
@@ -34,6 +35,7 @@ def build_parser():
     commands.add_parser("metrics", help="Read system memory and swap occupancy")
     commands.add_parser("autostart", help="Inspect XDG autostart entries")
     commands.add_parser("registry", help="List locally registered resources")
+    add_commands(commands)
     return parser
 
 
@@ -48,6 +50,9 @@ def main(argv=None):
         parser.print_help()
         return 0
     try:
+        managed = handle(args, os.environ, Path.home(), emit)
+        if managed is not None:
+            return managed
         if args.command in ("status", "memory", "logs"):
             resource = Resource("systemd", Scope(args.scope), args.identifier)
             if args.command == "status":
