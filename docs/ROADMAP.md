@@ -26,5 +26,8 @@ Após CI de núcleo e GUI verdes, revisão e merge da etapa 11B, iniciar 11C: pe
 ## Diagnóstico e perfis
 Na etapa 09, incluir amostras sob demanda antes e depois de aplicar perfis: memória disponível, swap ocupada e atividade de swap, CPU ociosa e memória por serviço quando disponível. Distinguir métricas cumulativas de intervalares e registrar condições de comparação. Sem monitor residente ou envio de medições; dados permanecem locais.
 
+## Blindagem obrigatória antes do executor
+Implementar e validar [PROTECTION.md](PROTECTION.md) em etapa própria antes de qualquer mutação real: descoberta ampla somente leitura, proteção crítica independente de permissões, análise de efeitos indiretos e consumidores ativos, bloqueio por incerteza e revalidação. Não postergar essa entrega para depois do executor.
+
 ## Critérios de lançamento
 CI verde, contratos documentados, teste manual de operações suportadas em ambiente Linux controlado, autenticação validada, nenhuma alteração surpresa durante instalação, privacidade revisada e limitações documentadas.
