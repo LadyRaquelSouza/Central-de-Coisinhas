@@ -1,0 +1,148 @@
+"""Explicit resource queries and protected local registration."""
+import os
+from pathlib import Path
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QWidget, QVBoxLayout, QHBoxLayout, QComboBox, QLineEdit, QPushButton,
+    QLabel, QPlainTextEdit,
+)
+from .core import Resource, Scope
+from .registry import Registration, registry_path, read_registry, write_registry
+from .systemd import SystemdObserver
+from .xdg import config_roots, discover
+
+
+class ResourceBackend:
+    def __init__(self, environment=None, home=None):
+        self.environment = dict(os.environ if environment is None else environment)
+        self.home = Path.home() if home is None else home
+
+    def registry(self):
+        return read_registry(registry_path(self.environment, self.home))
+
+    def register(self, resource):
+        path = registry_path(self.environment, self.home)
+        write_registry(path, read_registry(path).register(resource))
+        return "Cadastro criado. Protegido; nenhuma operação autorizada."
+
+    def observe(self, resource):
+        Registration(resource)
+        if resource.adapter == "systemd":
+            obs = SystemdObserver().observe(resource)
+            return f"Execução: {obs.runtime.value}\nInicialização: {obs.startup.value}"
+        inventory = self.autostart()
+        if not inventory.complete:
+            return "Inventário incompleto; estado desconhecido."
+        for entry in inventory.entries:
+            if entry.identifier == resource.identifier:
+                return f"Inicialização XDG: {entry.eligibility.value}\nExecução: não consultada."
+        return "Entrada não encontrada."
+
+    def autostart(self):
+        desktops = tuple(x for x in self.environment.get("XDG_CURRENT_DESKTOP", "").split(":") if x)
+        return discover(config_roots(self.environment, self.home), desktops)
+
+
+class ResourcePage(QWidget):
+    def __init__(self, tasks, backend=None):
+        super().__init__()
+        self.tasks = tasks
+        self.backend = backend if backend is not None else ResourceBackend()
+        layout = QVBoxLayout(self)
+        title = QLabel("Recursos")
+        layout.addWidget(title)
+        row = QHBoxLayout()
+        self.adapter = QComboBox()
+        self.adapter.addItem("Systemd", "systemd")
+        self.adapter.addItem("XDG Autostart", "xdg")
+        self.scope = QComboBox()
+        self.scope.addItem("Usuário", Scope.USER.value)
+        self.scope.addItem("Sistema", Scope.SYSTEM.value)
+        self.identifier = QLineEdit()
+        self.identifier.setPlaceholderText("example.service")
+        self.identifier.setAccessibleName("Identificador do recurso")
+        for widget in (self.adapter, self.scope, self.identifier):
+            row.addWidget(widget)
+        layout.addLayout(row)
+        actions = QHBoxLayout()
+        self.query_button = QPushButton("Consultar")
+        self.register_button = QPushButton("Cadastrar protegido")
+        self.list_button = QPushButton("Listar cadastro")
+        self.xdg_button = QPushButton("Descobrir XDG")
+        for button in (self.query_button, self.register_button, self.list_button, self.xdg_button):
+            actions.addWidget(button)
+        layout.addLayout(actions)
+        self.status = QLabel("Consultas somente sob demanda. Sem alterações de serviços.")
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+        self.output = QPlainTextEdit()
+        self.output.setReadOnly(True)
+        layout.addWidget(self.output, 1)
+        self.adapter.currentIndexChanged.connect(self.update_scope)
+        self.query_button.clicked.connect(self.query)
+        self.register_button.clicked.connect(self.register)
+        self.list_button.clicked.connect(self.list_registry)
+        self.xdg_button.clicked.connect(self.list_xdg)
+        tasks.busy_changed.connect(self.set_busy)
+
+    def update_scope(self):
+        xdg = self.adapter.currentData() == "xdg"
+        if xdg:
+            self.scope.setCurrentIndex(0)
+        self.scope.setEnabled(not xdg and not self.tasks.busy)
+        self.identifier.setPlaceholderText("example.desktop" if xdg else "example.service")
+
+    def set_busy(self, busy):
+        for widget in (self.adapter, self.identifier, self.query_button, self.register_button,
+                       self.list_button, self.xdg_button):
+            widget.setEnabled(not busy)
+        self.update_scope()
+
+    def selected(self):
+        resource = Resource(self.adapter.currentData(), Scope(self.scope.currentData()), self.identifier.text().strip())
+        Registration(resource)
+        return resource
+
+    def launch(self, operation):
+        self.output.clear()
+        self.status.setText("Processando…")
+        if not self.tasks.submit(operation, self.show_result):
+            self.status.setText("Outra consulta está em andamento.")
+
+    def show_result(self, value, error):
+        self.status.setText(error or "Concluído.")
+        self.output.setPlainText("" if error else str(value))
+
+    def query(self):
+        try:
+            resource = self.selected()
+        except ValueError:
+            self.status.setText("Identificador ou escopo inválido.")
+            self.output.clear()
+            return
+        self.launch(lambda: self.backend.observe(resource))
+
+    def register(self):
+        try:
+            resource = self.selected()
+        except ValueError:
+            self.status.setText("Identificador ou escopo inválido.")
+            self.output.clear()
+            return
+        self.launch(lambda: self.backend.register(resource))
+
+    def list_registry(self):
+        def operation():
+            entries = self.backend.registry().entries
+            return "\n".join(f"{e.resource.adapter} | {e.resource.scope.value} | {e.resource.identifier} | "
+                             f"{'protegido' if e.policy.protected else 'política local definida'}"
+                             for e in entries) or "Nenhum recurso cadastrado."
+        self.launch(operation)
+
+    def list_xdg(self):
+        def operation():
+            inventory = self.backend.autostart()
+            header = "Inventário completo" if inventory.complete else "Inventário incompleto"
+            return header + "\n" + "\n".join(f"{e.identifier} | {e.eligibility.value} | "
+                   f"{'usuário' if e.user_override else 'global'}" for e in inventory.entries)
+        self.launch(operation)

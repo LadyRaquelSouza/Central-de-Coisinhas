@@ -20,11 +20,23 @@ def create_window():
         QMainWindow, QStackedWidget, QVBoxLayout, QWidget,
     )
 
+    from .gui_tasks import TaskController
+    from .gui_resources import ResourcePage
+
+    class Window(QMainWindow):
+        def closeEvent(self, event):
+            if self.tasks.busy:
+                self.statusBar().showMessage('Aguarde a conclusão da consulta para fechar.')
+                event.ignore()
+            else:
+                super().closeEvent(event)
+
     app = QApplication.instance()
     if app is None:
         raise RuntimeError("QApplication required")
     native_palette = QPalette(app.palette())
-    window = QMainWindow()
+    window = Window()
+    window.tasks = TaskController(window)
     window.setWindowTitle("Central de Coisinhas")
     window.resize(900, 600)
     window.setMinimumSize(520, 360)
@@ -53,6 +65,10 @@ def create_window():
     stack = QStackedWidget()
     for label, title, description in PAGES:
         navigation.addItem(label)
+        if label == 'Recursos':
+            window.resource_page = ResourcePage(window.tasks)
+            stack.addWidget(window.resource_page)
+            continue
         page = QWidget()
         page_layout = QVBoxLayout(page)
         name = QLabel(title)
