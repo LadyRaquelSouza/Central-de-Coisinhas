@@ -4,8 +4,8 @@ Cada etapa deve ter PR próprio, revisão do diff, testes aplicáveis e registro
 
 | Etapa | Entrega | Estado |
 |---|---|---|
-| 01 | Arquitetura, privacidade e contratos | Em revisão |
-| 02 | Estrutura, escolha de linguagem, testes simulados e CI | Pendente |
+| 01 | Arquitetura, privacidade e contratos | Concluída |
+| 02 | Estrutura, escolha de linguagem, testes simulados e CI | Em revisão |
 | 03 | Núcleo e planejamento de ações | Pendente |
 | 04 | Adaptadores systemd usuário/sistema/socket | Pendente |
 | 05 | Adaptador XDG Autostart | Pendente |
@@ -21,7 +21,7 @@ Cada etapa deve ter PR próprio, revisão do diff, testes aplicáveis e registro
 | 15 | Primeira versão estável | Pendente |
 
 ## Próxima ação
-Após aprovação e merge da etapa 01, iniciar etapa 02. Selecionar linguagem mediante simplicidade, segurança, disponibilidade em Linux e testabilidade; implementar somente infraestrutura e testes sem mutações reais.
+Após CI verde, revisão e merge da etapa 02, iniciar etapa 03: modelos de recursos, estados independentes e planejamento sem mutações. Decisões tecnológicas em [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Critérios de lançamento
 CI verde, contratos documentados, teste manual de operações suportadas em ambiente Linux controlado, autenticação validada, nenhuma alteração surpresa durante instalação, privacidade revisada e limitações documentadas.
