@@ -11,7 +11,7 @@ from .diagnostics import bounded_query
 
 MAX_RELEASE = 65536
 TOKEN = re.compile(r"[a-z0-9][a-z0-9._-]{0,127}")
-KEYS = frozenset(("ID", "ID_LIKE", "VERSION_ID", "VARIANT_ID"))
+KEYS = frozenset(("ID", "ID_LIKE", "VERSION_ID", "VARIANT_ID", "BUILD_ID"))
 
 
 @dataclass(frozen=True)
@@ -20,6 +20,7 @@ class Distribution:
     family: tuple[str, ...]
     version: str | None
     variant: str | None
+    build: str | None = None
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,7 @@ class Environment:
     systemd_system: bool
     package_tools: tuple[str, ...]
     issues: tuple[str, ...]
+    edition_evidence: tuple[str, ...] = ()
 
     @property
     def reference_platform(self):
@@ -64,13 +66,14 @@ def parse_release(raw):
     family = tuple(data.get("ID_LIKE", "").split())
     version = data.get("VERSION_ID")
     variant = data.get("VARIANT_ID")
+    build = data.get("BUILD_ID")
     if not TOKEN.fullmatch(identifier) or any(not TOKEN.fullmatch(v) for v in family):
         raise ValueError("Invalid distribution identity")
     if len(set(family)) != len(family):
         raise ValueError("Duplicate family")
-    if any(v is not None and not TOKEN.fullmatch(v) for v in (version, variant)):
+    if any(v is not None and not TOKEN.fullmatch(v) for v in (version, variant, build)):
         raise ValueError("Invalid release metadata")
-    return Distribution(identifier, family, version, variant)
+    return Distribution(identifier, family, version, variant, build)
 
 
 def read_release(root=Path("/")):
@@ -100,6 +103,20 @@ def manager_available(scope, runner):
         return False
 
 
+def garuda_edition_evidence(distribution, tools, runner):
+    """Presence of a known settings package, not proof of original ISO."""
+    if distribution is None or distribution.identifier != "garuda" or "pacman" not in tools:
+        return ()
+    try:
+        result = runner(("pacman", "-Q", "--", "garuda-dr460nized"))
+        if result.returncode == 0 and re.fullmatch(
+                r"garuda-dr460nized [A-Za-z0-9][A-Za-z0-9.+_:-]{0,127}", result.stdout.strip()):
+            return ("garuda-dr460nized",)
+    except (OSError, subprocess.SubprocessError, ValueError, UnicodeError):
+        pass
+    return ()
+
+
 def detect(root=Path("/"), environment=None, runner=bounded_query, executable=shutil.which):
     env = os.environ if environment is None else environment
     issues = []
@@ -121,4 +138,5 @@ def detect(root=Path("/"), environment=None, runner=bounded_query, executable=sh
     if not system:
         issues.append("systemd-system-unavailable")
     tools = tuple(name for name in ("pacman", "apt", "dnf", "zypper") if executable(name))
-    return Environment(distribution, desktops, session, user, system, tools, tuple(issues))
+    return Environment(distribution, desktops, session, user, system, tools, tuple(issues),
+                       garuda_edition_evidence(distribution, tools, runner))
