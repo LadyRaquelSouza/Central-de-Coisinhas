@@ -52,3 +52,25 @@ class InventoryTests(unittest.TestCase):
         result = discover_units(lambda argv: CommandResult(0, "example.service enabled\ninvalid"))
         self.assertEqual(result.units, ())
         self.assertEqual(len(result.issues), 4)
+
+    def test_root_context_units(self):
+        for installed, raw in (
+            (True, "-.mount generated\n-.slice static\nexample.service enabled"),
+            (False, "-.mount loaded active mounted Root\n-.slice loaded active active Root\nexample.service loaded active running Example"),
+        ):
+            rows = parse_list(raw, installed)
+            self.assertEqual(set(rows), {"-.mount", "-.slice", "example.service"})
+
+    def test_root_context_not_mutation_target(self):
+        from central_de_coisinhas.inventory import valid_unit
+        from central_de_coisinhas.relations import relation_arguments
+        from central_de_coisinhas.core import Resource
+        from central_de_coisinhas.registry import Registration
+        for name in ("-.mount", "-.slice"):
+            self.assertTrue(valid_unit(name))
+            self.assertEqual(relation_arguments(Scope.SYSTEM, name)[-2:], ("--", name))
+            with self.assertRaises(ValueError):
+                Registration(Resource("systemd", Scope.SYSTEM, name))
+        self.assertFalse(valid_unit("-example.service"))
+        self.assertFalse(valid_unit("--help"))
+        self.assertFalse(valid_unit(None))
