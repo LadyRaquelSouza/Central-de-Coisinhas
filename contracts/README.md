@@ -24,3 +24,6 @@ Não execute código de contratos. Não inclua scripts, caminhos pessoais, nomes
 
 ## Esquema v2: revisão independente
 schema.json e example.json permanecem como v1 legados; schema-v2.json e example-v2.json introduzem revisão inteira positiva (monotônica por contract_id, a ser aplicada pelo futuro gerenciador), reviewed_on (data ISO), provenance (URL HTTPS e identificador de revisão de origem) e distribution.builds (lista exata de BUILD_ID, null representa ausência). Nenhum campo comprova autenticidade, atualidade ou revisão humana real. v1 permanece legível, sem revisão/data/proveniência estruturada; não é certificado para execução. v2 exige correspondência de build além dos campos existentes. Armazenamento segue create-only; histórico, verificação criptográfica, política de atualidade, atualização e camadas ainda pendentes. Exemplos exclusivamente fictícios.
+
+## Composição de camadas
+A API `contract_layers.compose` recebe base e complementos explícitos, preservando revisões e unindo restrições sem sobrescrita. Ver [CONTRACT_LAYERS.md](../docs/CONTRACT_LAYERS.md). A escolha das camadas obrigatórias, autenticação e integração ao executor permanecem pendentes; não constitui autorização.
