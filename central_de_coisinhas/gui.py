@@ -22,6 +22,7 @@ def create_window():
 
     from .gui_tasks import TaskController
     from .gui_resources import ResourcePage
+    from .gui_documents import DocumentPage
 
     class Window(QMainWindow):
         def closeEvent(self, event):
@@ -68,6 +69,12 @@ def create_window():
         if label == 'Recursos':
             window.resource_page = ResourcePage(window.tasks)
             stack.addWidget(window.resource_page)
+            continue
+        if label in ("Perfis", "Snapshots"):
+            kind = "profile" if label == "Perfis" else "snapshot"
+            document_page = DocumentPage(window.tasks, kind)
+            setattr(window, kind + "_page", document_page)
+            stack.addWidget(document_page)
             continue
         page = QWidget()
         page_layout = QVBoxLayout(page)

@@ -95,3 +95,67 @@ class QtSmokeTests(unittest.TestCase):
             self.assertFalse(backend.registry().policy_for(resource).allowed)
             with self.assertRaises(ValueError):
                 backend.register(resource)
+
+    def test_multiresource_profile_backend(self):
+        import tempfile
+        from pathlib import Path
+        from central_de_coisinhas.gui_documents import DocumentBackend
+        from central_de_coisinhas.gui_resources import ResourceBackend
+        from central_de_coisinhas.core import Resource, Scope, Runtime, Startup
+        from central_de_coisinhas.profiles import Desired
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            resources = ResourceBackend({}, home)
+            backend = DocumentBackend({}, home)
+            a = Resource("systemd", Scope.USER, "example-a.service")
+            b = Resource("systemd", Scope.SYSTEM, "example-b.socket")
+            resources.register(a)
+            entries = (Desired(a, Runtime.INACTIVE), Desired(b, startup=Startup.DISABLED))
+            with self.assertRaises(ValueError):
+                backend.save_profile("example", entries)
+            resources.register(b)
+            backend.save_profile("example", entries)
+            self.assertEqual(backend.store("profile").load("example").entries, entries)
+            with self.assertRaises(FileExistsError):
+                backend.save_profile("example", entries)
+            backend.save_profile("example", entries[:1], True)
+            self.assertEqual(backend.store("profile").load("example").entries, entries[:1])
+
+    def test_snapshot_backend(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import Mock
+        from central_de_coisinhas.gui_documents import DocumentBackend
+        from central_de_coisinhas.gui_resources import ResourceBackend
+        from central_de_coisinhas.core import Resource, Scope, Runtime, Startup, Observation
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            resource = Resource("systemd", Scope.USER, "example.service")
+            resources = ResourceBackend({}, home)
+            observer = Mock()
+            observer.observe.return_value = Observation(resource, Runtime.UNAVAILABLE, Startup.UNAVAILABLE, frozenset())
+            backend = DocumentBackend({}, home, observer)
+            with self.assertRaises(ValueError):
+                backend.snapshot("empty")
+            resources.register(resource)
+            backend.snapshot("example")
+            self.assertEqual(backend.store("snapshot").load("example").observations, (observer.observe.return_value,))
+            with self.assertRaises(FileExistsError):
+                backend.snapshot("example")
+
+    def test_profile_draft_controls(self):
+        window = gui.create_window()
+        try:
+            page = window.profile_page
+            page.identifier.setText("example.service")
+            page.runtime.setCurrentIndex(2)
+            page.add_entry()
+            page.add_entry()
+            self.assertEqual(len(page.entries), 1)
+            self.assertEqual(page.draft.count(), 1)
+            page.draft.setCurrentRow(0)
+            page.remove_entry()
+            self.assertEqual(page.entries, [])
+            self.assertEqual(window.snapshot_page.kind, "snapshot")
+        finally:
+            window.close()

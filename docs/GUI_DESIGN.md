@@ -10,3 +10,6 @@ O primeiro smoke test falhou na importação de QtWidgets por ausência de libEG
 
 ## 11B: recursos
 Consulta explícita por identificador systemd ou XDG, descoberta XDG, listagem e cadastro protegido local. Uma tarefa por janela, QThread sob demanda, entrega por sinais à thread gráfica. Fechamento bloqueado durante tarefa, sem cancelamento forçado. Sem consulta automática, edição de políticas ou mutação de serviços. Cadastro ainda pressupõe escritor único, inclusive entre CLI e GUI; inventário systemd amplo e coleta de dependências permanecem pendentes. Testes Qt com backend sintético e diretório temporário.
+
+## 11C: perfis e snapshots
+Editor de rascunho multirrecurso systemd (estado de execução e início independentes), validação de cadastro ao salvar, substituição integral explícita, listagem e consulta de documentos. Captura sob demanda de até 50 unidades systemd cadastradas, preservando indisponibilidade; cadastros vazios ou mistos XDG são recusados. Captura sequencial não atômica; pode durar vários minutos em falhas de consulta. Sem aplicação/restauração real, carregamento de rascunho para edição, cancelamento ou integração XDG nesta fase. Tarefas utilizam controlador da janela; testes sintéticos em diretórios temporários. Limite de 50 é provisório para evitar captura ilimitada; revisar antes do lançamento.
