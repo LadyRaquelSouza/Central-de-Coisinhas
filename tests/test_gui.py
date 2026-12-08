@@ -159,3 +159,50 @@ class QtSmokeTests(unittest.TestCase):
             self.assertEqual(window.snapshot_page.kind, "snapshot")
         finally:
             window.close()
+
+    def test_diagnostic_comparison(self):
+        from central_de_coisinhas.metrics import Memory, Sample
+        from central_de_coisinhas.gui_diagnostics import describe_comparison
+        before = Sample(Memory(4096, 1024, 2048, 1024), (10,20,30,40,50,60,70,80), 10,20,4096,10,"synthetic")
+        after = Sample(Memory(4096, 2048, 2048, 1024), (10,20,30,50,50,60,70,80), 10,20,4096,12,"synthetic")
+        result = describe_comparison(before, after)
+        self.assertIn("100.0%", result)
+        self.assertIn("0.00 KiB/s", result)
+        self.assertNotIn("synthetic", result)
+
+    def test_diagnostic_reference_workflow(self):
+        from PySide6.QtTest import QTest
+        from central_de_coisinhas.metrics import Memory, Sample
+        window = gui.create_window()
+        page = window.diagnostics_page
+        page.backend.sample = lambda: Sample(Memory(4096,1024,0,0), (1,2,3,4,5,6,7,8),0,0,4096,10,"synthetic")
+        try:
+            self.assertFalse(page.compare_button.isEnabled())
+            page.reference()
+            for _ in range(200):
+                if not window.tasks.busy:
+                    break
+                QTest.qWait(10)
+            self.assertFalse(window.tasks.busy)
+            self.assertTrue(page.compare_button.isEnabled())
+            self.assertIn("RAM disponível", page.output.toPlainText())
+            page.clear_reference()
+            self.assertIsNone(page.baseline)
+            self.assertFalse(page.compare_button.isEnabled())
+        finally:
+            if window.tasks.busy:
+                window.tasks.task.wait()
+                self.app.processEvents()
+            window.close()
+
+    def test_diagnostic_unit_validation(self):
+        window = gui.create_window()
+        try:
+            page = window.diagnostics_page
+            page.identifier.setText("example.target")
+            page.logs()
+            self.assertFalse(window.tasks.busy)
+            self.assertIn("inválido", page.status.text())
+            self.assertEqual(page.lines.maximum(), 200)
+        finally:
+            window.close()
