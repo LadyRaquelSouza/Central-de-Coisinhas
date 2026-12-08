@@ -1,5 +1,6 @@
 """Strict declarative distribution contracts. Never grant authority."""
 from dataclasses import dataclass
+from datetime import date
 import json
 import re
 from .core import Resource, Scope
@@ -34,6 +35,11 @@ class Contract:
     dependencies: tuple[AdditionalDependency, ...]
     native_packages: tuple[str, ...]
     references: tuple[str, ...]
+    schema_version: int = 1
+    revision: int | None = None
+    reviewed_on: date | None = None
+    provenance: tuple[tuple[str, str], ...] = ()
+    builds: tuple[str | None, ...] | None = None
 
 
 def fields(value, keys):
@@ -104,6 +110,23 @@ def reference(value):
     return value
 
 
+def revision_number(value):
+    if type(value) is not int or not 1 <= value <= 2147483647:
+        raise ValueError("Invalid contract revision")
+    return value
+
+
+def review_date(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        raise ValueError("Invalid review date")
+    return date.fromisoformat(value)
+
+
+def source(value):
+    fields(value, "url revision")
+    return (reference(value["url"]), token(value["revision"]))
+
+
 def decode_contract(raw: bytes) -> Contract:
     if not isinstance(raw, bytes) or len(raw) > MAX_BYTES:
         raise ValueError("Invalid contract size")
@@ -111,10 +134,12 @@ def decode_contract(raw: bytes) -> Contract:
         data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object)
     except (RecursionError, UnicodeError) as exc:
         raise ValueError("Invalid contract encoding") from exc
-    fields(data, "schema_version contract_id distribution capabilities protected_resources additional_dependencies native_packages references")
-    if type(data["schema_version"]) is not int or data["schema_version"] != 1:
+    if not isinstance(data, dict) or type(data.get("schema_version")) is not int or data["schema_version"] not in (1, 2):
         raise ValueError("Unsupported schema")
-    dist = fields(data["distribution"], "id versions variants")
+    schema = data["schema_version"]
+    common = "schema_version contract_id distribution capabilities protected_resources additional_dependencies native_packages references"
+    fields(data, common if schema == 1 else common + " revision reviewed_on provenance")
+    dist = fields(data["distribution"], "id versions variants" if schema == 1 else "id versions variants builds")
     nullable = lambda v: None if v is None else token(v)
     protections = sequence(data["protected_resources"], 1024, protection)
     unique(tuple(p.resource for p in protections))
@@ -126,4 +151,9 @@ def decode_contract(raw: bytes) -> Contract:
         unique(sequence(data["capabilities"], 4, capability)),
         protections, dependencies,
         unique(sequence(data["native_packages"], 2048, package)),
-        unique(sequence(data["references"], 64, reference)))
+        unique(sequence(data["references"], 64, reference)),
+        schema_version=schema,
+        revision=revision_number(data["revision"]) if schema == 2 else None,
+        reviewed_on=review_date(data["reviewed_on"]) if schema == 2 else None,
+        provenance=unique(sequence(data["provenance"], 64, source, 1)) if schema == 2 else (),
+        builds=unique(sequence(dist["builds"], 64, nullable, 1)) if schema == 2 else None)

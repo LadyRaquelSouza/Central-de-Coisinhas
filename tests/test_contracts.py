@@ -81,3 +81,49 @@ class ContractTests(unittest.TestCase):
         self.data["protected_resources"][0]["reason"] = "bad\nreason"
         with self.assertRaises(ValueError):
             self.decode()
+
+    def test_v2_revision(self):
+        from datetime import date
+        self.data = json.loads(EXAMPLE.with_name("example-v2.json").read_text())
+        c = self.decode()
+        self.assertEqual(c.schema_version, 2)
+        self.assertEqual(c.revision, 1)
+        self.assertEqual(c.reviewed_on, date(2026, 1, 1))
+        self.assertEqual(c.builds, ("rolling",))
+
+    def test_v1_legacy_metadata(self):
+        c = self.decode()
+        self.assertEqual(c.schema_version, 1)
+        self.assertIsNone(c.revision)
+        self.assertIsNone(c.builds)
+
+    def test_v2_invalid_revision(self):
+        self.data = json.loads(EXAMPLE.with_name("example-v2.json").read_text())
+        for value in (0, -1, True, 1.0, "1", 2147483648):
+            self.data["revision"] = value
+            with self.assertRaises(ValueError):
+                self.decode()
+
+    def test_v2_invalid_date(self):
+        self.data = json.loads(EXAMPLE.with_name("example-v2.json").read_text())
+        for value in ("2026-02-30", "20260101", None):
+            self.data["reviewed_on"] = value
+            with self.assertRaises(ValueError):
+                self.decode()
+
+    def test_v2_provenance_required(self):
+        self.data = json.loads(EXAMPLE.with_name("example-v2.json").read_text())
+        self.data["provenance"] = []
+        with self.assertRaises(ValueError):
+            self.decode()
+
+    def test_v2_build_matching(self):
+        from central_de_coisinhas.contract_store import compatibility
+        from central_de_coisinhas.environment import Distribution, Environment
+        self.data = json.loads(EXAMPLE.with_name("example-v2.json").read_text())
+        for build in ("rolling", None, "other"):
+            env = Environment(Distribution("example", (), None, None, build),
+                              (), None, True, True, (), ())
+            result = compatibility(self.decode(), env)
+            self.assertEqual(result.compatible, build == "rolling")
+            self.assertFalse(result.safe_for_mutation)
