@@ -11,7 +11,8 @@ UNIT_PATTERN = re.compile(r"[A-Za-z0-9_:.@\\-]{1,255}")
 
 
 def valid_unit(name):
-    return (bool(UNIT_PATTERN.fullmatch(name)) and not name.startswith("-")
+    return (isinstance(name, str) and bool(UNIT_PATTERN.fullmatch(name))
+            and (not name.startswith("-") or name in ("-.mount", "-.slice"))
             and name.rpartition(".")[2] in UNIT_TYPES)
 
 
