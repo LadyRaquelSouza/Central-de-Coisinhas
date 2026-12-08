@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Central distribution contract v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_id",
+    "distribution",
+    "capabilities",
+    "protected_resources",
+    "additional_dependencies",
+    "native_packages",
+    "references"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "contract_id": {
+      "$ref": "#/$defs/token"
+    },
+    "distribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "versions",
+        "variants"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/token"
+        },
+        "versions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "variants": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 4,
+      "items": {
+        "enum": [
+          "systemd-user",
+          "systemd-system",
+          "pacman",
+          "kde"
+        ]
+      }
+    },
+    "protected_resources": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "resource",
+          "reason"
+        ],
+        "properties": {
+          "resource": {
+            "$ref": "#/$defs/resource"
+          },
+          "reason": {
+            "$ref": "#/$defs/description"
+          }
+        }
+      }
+    },
+    "additional_dependencies": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dependent",
+          "required",
+          "reason"
+        ],
+        "properties": {
+          "dependent": {
+            "$ref": "#/$defs/resource"
+          },
+          "required": {
+            "$ref": "#/$defs/resource"
+          },
+          "reason": {
+            "$ref": "#/$defs/description"
+          }
+        }
+      }
+    },
+    "native_packages": {
+      "type": "array",
+      "maxItems": 2048,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9@._+-]{0,127}$"
+      }
+    },
+    "references": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 512,
+        "pattern": "^https://[^\\s]+$"
+      }
+    }
+  },
+  "$defs": {
+    "token": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "identifier"
+      ],
+      "properties": {
+        "scope": {
+          "enum": [
+            "user",
+            "system"
+          ]
+        },
+        "identifier": {
+          "type": "string",
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.@:-]*\\.(service|socket)$"
+        }
+      }
+    }
+  }
+}

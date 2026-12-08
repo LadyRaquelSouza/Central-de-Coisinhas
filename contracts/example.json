@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "contract_id": "example-linux",
+  "distribution": {
+    "id": "example",
+    "versions": [
+      null
+    ],
+    "variants": [
+      null
+    ]
+  },
+  "capabilities": [
+    "systemd-user",
+    "systemd-system"
+  ],
+  "protected_resources": [
+    {
+      "resource": {
+        "scope": "system",
+        "identifier": "example-core.service"
+      },
+      "reason": "Componente essencial fictício"
+    }
+  ],
+  "additional_dependencies": [
+    {
+      "dependent": {
+        "scope": "user",
+        "identifier": "example-app.service"
+      },
+      "required": {
+        "scope": "system",
+        "identifier": "example-core.service"
+      },
+      "reason": "Relação conservadora fictícia"
+    }
+  ],
+  "native_packages": [
+    "example-core"
+  ],
+  "references": []
+}
