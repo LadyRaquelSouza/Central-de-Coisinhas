@@ -1,0 +1,12 @@
+{
+  "packages": [
+    "example-core"
+  ],
+  "units": [
+    "system:example.service"
+  ],
+  "autostart": [
+    "example.desktop"
+  ],
+  "distribution": true
+}
