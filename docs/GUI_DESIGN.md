@@ -13,3 +13,6 @@ Consulta explícita por identificador systemd ou XDG, descoberta XDG, listagem e
 
 ## 11C: perfis e snapshots
 Editor de rascunho multirrecurso systemd (estado de execução e início independentes), validação de cadastro ao salvar, substituição integral explícita, listagem e consulta de documentos. Captura sob demanda de até 50 unidades systemd cadastradas, preservando indisponibilidade; cadastros vazios ou mistos XDG são recusados. Captura sequencial não atômica; pode durar vários minutos em falhas de consulta. Sem aplicação/restauração real, carregamento de rascunho para edição, cancelamento ou integração XDG nesta fase. Tarefas utilizam controlador da janela; testes sintéticos em diretórios temporários. Limite de 50 é provisório para evitar captura ilimitada; revisar antes do lançamento.
+
+## 11D: diagnósticos
+Consultas sob demanda com referência mantida somente em memória na sessão, comparação de RAM/swap e taxas intervalares de CPU/swap, memória por unidade e logs limitados. Sem exportação, monitor residente ou alteração de serviços. Comparação mede todo o intervalo entre amostras, não causalidade nem duas janelas independentes de utilização. Integração automática antes/depois de perfis depende do executor. Visão geral ainda informativa; refinamento visual, persistência de tema, cancelamento e testes KDE reais permanecem pendentes.
