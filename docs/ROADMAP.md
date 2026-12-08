@@ -14,14 +14,21 @@ Cada etapa deve ter PR próprio, revisão do diff, testes aplicáveis e registro
 | 08 | Perfis e snapshots (persistência privada) | Concluída |
 | 09 | Diagnósticos, memória e logs | Concluída |
 | 10 | CLI (consultas e documentos) | Concluída |
-| 11 | GUI leve (11C perfis e snapshots) | Em revisão |
-| 12 | Integrações específicas de aplicativos | Pendente |
+| 11 | GUI leve (11D diagnósticos) | Em revisão |
+| 12A | Descoberta ampla de unidades e relações systemd | Pendente |
+| 12B | Identidade da distribuição e capacidades | Pendente |
+| 12C | Esquema, validação e importação de contratos | Pendente |
+| 12D | Coletor privado e contrato de referência Garuda | Pendente |
+| 12E | Blindagem fundamental e de distribuição | Pendente |
+| 12F | Blindagem dinâmica, dependências e consumidores | Pendente |
+| 12G | Executor restrito, revalidação e integração CLI/GUI | Pendente |
+| 12H | Integrações específicas de aplicativos | Pendente |
 | 13 | Instalador e desinstalador | Pendente |
 | 14 | Auditoria e validação Linux real | Pendente |
 | 15 | Primeira versão estável | Pendente |
 
 ## Próxima ação
-Após CI de núcleo e GUI verdes, revisão e merge da etapa 11C, iniciar 11D: diagnósticos pela GUI. Depois explicitar subetapas de descoberta, contratos e blindagem antes do executor. Estrutura e três temas da etapa 11A validados. Antes da versão estável, completar coleta de dependências, edição segura de políticas, perfis multirrecurso, integração XDG e executor revalidado; não tratar interfaces de planos bloqueados como execução funcional. Nenhuma mutação de serviços até cumprir as condições de segurança. Contrato em [CLI.md](CLI.md). Direção cromática da GUI registrada em [GUI_DESIGN.md](GUI_DESIGN.md). Contrato em [DIAGNOSTICS.md](DIAGNOSTICS.md). Contrato em [METRICS.md](METRICS.md). Contrato em [PROFILES.md](PROFILES.md). Contrato de dependências em [GROUPS.md](GROUPS.md); coleta real e validação de relações indiretas continuam pendentes antes do executor. Cadastro local em [REGISTRY.md](REGISTRY.md). Contrato XDG em [XDG.md](XDG.md). O executor de mutações será introduzido somente após validação de cadastro, políticas e dependências. Contratos em [CORE.md](CORE.md) e [SYSTEMD.md](SYSTEMD.md); decisões tecnológicas em [DEVELOPMENT.md](DEVELOPMENT.md).
+Após CI de núcleo e GUI verdes, revisão e merge da etapa 11D, iniciar 12A: inventário somente leitura de unidades instaladas e carregadas em ambos os escopos, com relações e lacunas explícitas. Seguir 12B–12H em PRs incrementais; 12G depende da validação das proteções anteriores e testes isolados. Etapa 12D depende de acesso consentido a uma instalação Garuda; enquanto indisponível, desenvolver coletor e fixtures sintéticas, sem declarar contrato real validado. A numeração original 01–15 foi preservada, subdividindo 12 para explicitar o trabalho adicional. Estrutura e três temas da etapa 11A validados. Antes da versão estável, completar coleta de dependências, edição segura de políticas, perfis multirrecurso, integração XDG e executor revalidado; não tratar interfaces de planos bloqueados como execução funcional. Nenhuma mutação de serviços até cumprir as condições de segurança. Contrato em [CLI.md](CLI.md). Direção cromática da GUI registrada em [GUI_DESIGN.md](GUI_DESIGN.md). Contrato em [DIAGNOSTICS.md](DIAGNOSTICS.md). Contrato em [METRICS.md](METRICS.md). Contrato em [PROFILES.md](PROFILES.md). Contrato de dependências em [GROUPS.md](GROUPS.md); coleta real e validação de relações indiretas continuam pendentes antes do executor. Cadastro local em [REGISTRY.md](REGISTRY.md). Contrato XDG em [XDG.md](XDG.md). O executor de mutações será introduzido somente após validação de cadastro, políticas e dependências. Contratos em [CORE.md](CORE.md) e [SYSTEMD.md](SYSTEMD.md); decisões tecnológicas em [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Diagnóstico e perfis
 Na etapa 09, incluir amostras sob demanda antes e depois de aplicar perfis: memória disponível, swap ocupada e atividade de swap, CPU ociosa e memória por serviço quando disponível. Distinguir métricas cumulativas de intervalares e registrar condições de comparação. Sem monitor residente ou envio de medições; dados permanecem locais.
