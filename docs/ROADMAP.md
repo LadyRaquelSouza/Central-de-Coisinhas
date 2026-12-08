@@ -23,6 +23,8 @@ Cada etapa deve ter PR próprio, revisão do diff, testes aplicáveis e registro
 | 12F | Blindagem dinâmica, dependências e consumidores | Pendente |
 | 12G | Executor restrito, revalidação e integração CLI/GUI | Pendente |
 | 12H | Integrações específicas de aplicativos | Pendente |
+| 12I | Auditoria periódica upstream e propostas revisáveis | Pendente |
+| 12J | Atualizações autenticadas de contratos, histórico e manutenção | Pendente |
 | 13 | Instalador e desinstalador | Pendente |
 | 14 | Auditoria e validação Linux real | Pendente |
 | 15 | Primeira versão estável | Pendente |
@@ -41,3 +43,6 @@ Garuda Linux é plataforma prioritária; demais distribuições não são presum
 
 ## Critérios de lançamento
 CI verde, contratos documentados, teste manual de operações suportadas em ambiente Linux controlado, autenticação validada, nenhuma alteração surpresa durante instalação, privacidade revisada e limitações documentadas.
+
+## Manutenção sustentável
+Conforme [MAINTENANCE.md](MAINTENANCE.md), versionamento independente e proveniência em 12D, divergências locais e invalidação de planos em 12F como bloqueadores do executor 12G. Política de atualidade conservadora antes do executor. 12I: workflow semanal e manual no GitHub, sem merge automático de proteção. 12J: atualizações oficiais opcionais, autenticadas e revisadas, histórico e recuperação segura. Ambas antes do lançamento. Sem monitor residente ou transmissão de dados particulares. A numeração 12I/12J amplia o roadmap; não representa trabalho já implementado.
