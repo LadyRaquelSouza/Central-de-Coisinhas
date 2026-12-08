@@ -46,3 +46,6 @@ CI verde, contratos documentados, teste manual de operações suportadas em ambi
 
 ## Manutenção sustentável
 Conforme [MAINTENANCE.md](MAINTENANCE.md), versionamento independente e proveniência em 12D, divergências locais e invalidação de planos em 12F como bloqueadores do executor 12G. Política de atualidade conservadora antes do executor. 12I: workflow semanal e manual no GitHub, sem merge automático de proteção. 12J: atualizações oficiais opcionais, autenticadas e revisadas, histórico e recuperação segura. Ambas antes do lançamento. Sem monitor residente ou transmissão de dados particulares. A numeração 12I/12J amplia o roadmap; não representa trabalho já implementado.
+
+## Identidade do produto
+Central prioriza ecossistemas personalizados: serviços criados ou incorporados pelo usuário, projetos e automações (inclusive vibe coding), dependências compartilhadas e desempenho. Administração de serviços do sistema é complementar e sujeita à blindagem. Em 12E/12F, separar origem, escopo e criticidade, sem presumir segurança de recursos personalizados. Em 12H, priorizar agrupamento por projeto, integrações, consumidores e perfis de utilização; revisar navegação, cadastro e diagnóstico antes do lançamento para destacar esse fluxo. Não ampliar escopo para gerenciador de pacotes ou substituto de ferramentas da distribuição. Ver [ARCHITECTURE.md](ARCHITECTURE.md).
