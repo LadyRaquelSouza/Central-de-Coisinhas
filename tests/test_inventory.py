@@ -1,0 +1,54 @@
+import unittest
+from central_de_coisinhas.core import Scope
+from central_de_coisinhas.systemd import CommandResult
+from central_de_coisinhas.inventory import discover_units, parse_list, arguments
+
+
+class InventoryTests(unittest.TestCase):
+    def test_union_and_scope(self):
+        def run(argv):
+            installed = "list-unit-files" in argv
+            if installed:
+                return CommandResult(0, "example.service enabled enabled\nexample.timer disabled disabled\n")
+            return CommandResult(0, "example.service loaded active running Example\nexample.scope loaded active running Example\n")
+        result = discover_units(run)
+        self.assertTrue(result.lists_available)
+        self.assertFalse(result.safe_for_mutation)
+        self.assertEqual(len(result.units), 6)
+        service = next(x for x in result.units if x.scope is Scope.USER and x.name == "example.service")
+        self.assertEqual((service.file_state, service.active_state), ("enabled", "active"))
+        timer = next(x for x in result.units if x.name == "example.timer")
+        self.assertIsNone(timer.active_state)
+
+    def test_failed_scope_preserves_other_results(self):
+        def run(argv):
+            return CommandResult(1, "") if "--user" in argv else CommandResult(0, "")
+        result = discover_units(run)
+        self.assertFalse(result.lists_available)
+        self.assertEqual(len(result.issues), 2)
+        self.assertFalse(result.safe_for_mutation)
+
+    def test_malformed_rows_rejected(self):
+        for raw in ("unexpected footer", "example.service enabled\nexample.service disabled", "-example.service enabled", "example.future enabled"):
+            with self.assertRaises(ValueError):
+                parse_list(raw, True)
+
+    def test_context_types_and_template(self):
+        raw = "example@.service static\nexample.target static\nexample.mount generated\nexample.slice static\nexample.socket enabled\nexample.path static\n"
+        self.assertEqual(len(parse_list(raw, True)), 6)
+
+    def test_escaped_identity(self):
+        self.assertIn(r"example\\x2dname.device", parse_list(r"example\\x2dname.device static", True))
+
+    def test_arguments_read_only(self):
+        for scope in Scope:
+            for installed in (True, False):
+                argv = arguments(scope, installed)
+                self.assertIn("--all", argv)
+                self.assertIn("--no-legend", argv)
+                self.assertIn(argv[-2], ("list-units", "list-unit-files"))
+
+    def test_partial_parse_not_trusted(self):
+        result = discover_units(lambda argv: CommandResult(0, "example.service enabled\ninvalid"))
+        self.assertEqual(result.units, ())
+        self.assertEqual(len(result.issues), 4)

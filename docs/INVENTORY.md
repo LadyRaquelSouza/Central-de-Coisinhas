@@ -1,0 +1,5 @@
+# 12A1: inventário systemd
+
+Consulta explícita, somente leitura, de list-unit-files e list-units --all em ambos os escopos. União por identidade textual e escopo; estados de arquivo e execução separados. Tipos de contexto incluem targets, slices, scopes, timers, mounts, devices, paths, automounts e swaps. Templates e aliases permanecem visíveis, sem resolução nesta fase. Identidades escapadas do systemd são preservadas como dados, nunca convertidas automaticamente em Resource gerenciável.
+
+Runner reutiliza limites de 256 KiB e 10 segundos por consulta. Falhas, linhas desconhecidas e duplicatas invalidam a respectiva listagem, com indicação explícita de lacuna; outras listagens são preservadas. Limites podem tornar inventários grandes indisponíveis. Nenhum armazenamento, elevação, registro automático ou transmissão. Listagens disponíveis não garantem cobertura de todos os recursos, consistência temporal ou segurança. safe_for_mutation é sempre falso. Consultas de relações, resolução canônica, ativação indireta e consumidores serão implementadas separadamente. Testes exclusivamente sintéticos; validação Garuda real pendente.
