@@ -40,6 +40,8 @@ def compatibility(contract: Contract, environment: Environment):
             issues.append("version-mismatch")
         if dist.variant not in contract.variants:
             issues.append("variant-mismatch")
+        if contract.builds is not None and dist.build not in contract.builds:
+            issues.append("build-mismatch")
     available = {
         "systemd-user": environment.systemd_user,
         "systemd-system": environment.systemd_system,
