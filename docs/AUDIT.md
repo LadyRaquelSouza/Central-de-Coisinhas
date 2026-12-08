@@ -1,0 +1,7 @@
+# 12D1: coletor privado
+
+Ferramenta experimental somente leitura, sem Qt, sudo, rede ou publicação. Executar apenas após CI aprovado e consentimento explícito. A partir da raiz do repositório, com Python 3.11+:
+
+    python -m central_de_coisinhas.audit --private-dir "$HOME/.local/state/central-audit" --confirm-private --packages --units --xdg
+
+O comando cria audit.json em diretório 0700 e arquivo 0600, sem sobrescrita. Use diretório novo, fora do repositório. Sem flags de seção, coleta apenas identidade/capacidades. Relações são opcionais, com --relation user:example.service (identidade fictícia), exigem --units e máximo de 32 unidades explicitamente escolhidas. Consultas sequenciais com limites herdados; XDG reutiliza leitor existente, sem limite global de tempo; relatório máximo 4 MiB. Pacman -Qq lista nomes instalados, não demonstra origem nativa, e não executa instalação. XDG omite caminhos, nomes e comandos; inventário de unidades/pacotes ainda pode revelar aplicativos particulares e identidades locais. Nunca publicar ou colar arquivo bruto sem revisão. Não inclui hostname, boot ID, logs, variáveis de ambiente completas ou conteúdo de arquivos de configuração. O relatório não é contrato nem autorização. Escrita create-only; interrupção abrupta pode deixar arquivo parcial, ancestrais devem ser confiáveis. Auditoria real e cruzamento com fontes públicas, seleção positiva e revisão humana do candidato Garuda ficam em 12D2. Testes sintéticos somente.
