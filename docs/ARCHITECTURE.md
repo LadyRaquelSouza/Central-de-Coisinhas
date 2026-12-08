@@ -1,9 +1,12 @@
 # Arquitetura e contratos iniciais
 
-Status: proposta para revisão. Nenhum código operacional nesta etapa.
+Status: princípios arquiteturais em desenvolvimento; consultar roadmap para estado de implementação.
 
 ## Objetivo
-Gerenciador local de serviços e inicialização de aplicativos Linux, leve, modular, sem daemon próprio, telemetria ou dependência de rede.
+Gerenciador local de ecossistemas Linux personalizados, leve, modular, sem daemon próprio, telemetria ou dependência obrigatória de rede. O foco é a gestão de recursos e desempenho diante de personalização intensa: serviços, aplicativos auxiliares, automações e projetos do usuário, escritos manualmente, com IA (vibe coding) ou incorporados de terceiros. O sistema operacional é infraestrutura desse ecossistema, não o foco primário. A Central não pretende substituir administradores da distribuição, como Garuda Toolbox.
+
+## Princípio de organização
+Serviços personalizados são componentes de primeira classe. Agrupar recursos por projetos e contextos, representar dependências compartilhadas e permitir perfis de uso com diagnóstico de consumo. A interface futura deve priorizar esse fluxo sobre administração geral do sistema. Origem, escopo systemd e criticidade são dimensões independentes: um serviço personalizado pode usar escopo system ou ser indispensável a outro projeto; um serviço em escopo user pode ser vital à sessão. Não presumir segurança por origem, nome ou escopo. Serviços do sistema são consultáveis e somente gerenciáveis quando suportados e comprovadamente seguros segundo todas as políticas e verificações; serviços vitais permanecem blindados, inclusive se cadastrados pelo usuário. Em incerteza, bloquear mutações afetadas. Identificação de origem é informativa, sujeita a evidência e correção local, nunca autorização. Não executar código arbitrário nem exigir que projetos tenham sido criados por uma ferramenta específica.
 
 ## Núcleo
 Separar apresentação (CLI/GUI), planejamento de ações, política de segurança, adaptadores de plataforma e persistência local. A primeira plataforma-alvo é Linux com systemd e KDE Plasma; outras combinações deverão detectar capacidades e declarar limitações. A linguagem do núcleo será escolhida na etapa de estrutura e testes; a interface gráfica não deverá controlar serviços diretamente.
