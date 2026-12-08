@@ -42,8 +42,12 @@
     "system:plasmalogin.service",
     "user:plasma-login-kwin_wayland.service",
     "user:plasma-ksmserver.service",
-    "user:plasma-kaccess.service"
+    "user:plasma-kaccess.service",
+    "system:garuda-pacman-lock.service",
+    "system:garuda-pacman-snapshot-reject.service"
   ],
-  "autostart": [],
+  "autostart": [
+    "garuda-system-maintenance.desktop"
+  ],
   "distribution": true
 }
