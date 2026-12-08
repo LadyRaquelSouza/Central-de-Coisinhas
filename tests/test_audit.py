@@ -18,7 +18,9 @@ class AuditTests(unittest.TestCase):
 
     def runner(self, argv):
         self.calls.append(argv)
-        if argv[0] == "pacman":
+        if argv == ("pacman", "-Q", "--", "garuda-dr460nized"):
+            return CommandResult(0, "garuda-dr460nized 1.0-1\n")
+        if argv == ("pacman", "-Qq"):
             return CommandResult(0, "example-core\nexample-extra\n")
         if "list-unit-files" in argv:
             return CommandResult(0, "example.service enabled enabled\n")
@@ -33,7 +35,10 @@ class AuditTests(unittest.TestCase):
     def test_minimal_default(self):
         result = self.collect()
         self.assertEqual(result["classification"], "private-local-audit")
-        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(len(self.calls), 3)
+        self.assertEqual(self.calls[2], ("pacman", "-Q", "--", "garuda-dr460nized"))
+        self.assertEqual(result["environment"]["edition_evidence"], ("garuda-dr460nized",))
+        self.assertNotIn("1.0-1", json.dumps(result))
         for key in ("installed_packages", "units", "autostart", "relations"):
             self.assertNotIn(key, result)
 
