@@ -23,6 +23,7 @@ def create_window():
     from .gui_tasks import TaskController
     from .gui_resources import ResourcePage
     from .gui_documents import DocumentPage
+    from .gui_diagnostics import DiagnosticsPage
 
     class Window(QMainWindow):
         def closeEvent(self, event):
@@ -75,6 +76,10 @@ def create_window():
             document_page = DocumentPage(window.tasks, kind)
             setattr(window, kind + "_page", document_page)
             stack.addWidget(document_page)
+            continue
+        if label == 'Diagnósticos':
+            window.diagnostics_page = DiagnosticsPage(window.tasks)
+            stack.addWidget(window.diagnostics_page)
             continue
         page = QWidget()
         page_layout = QVBoxLayout(page)
