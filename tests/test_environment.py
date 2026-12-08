@@ -51,8 +51,9 @@ class EnvironmentTests(unittest.TestCase):
             self.assertEqual(report.desktops, ("kde",))
             self.assertEqual(report.package_tools, ("pacman",))
             self.assertFalse(report.safe_for_mutation)
-            self.assertEqual(len(calls), 2)
-            self.assertTrue(all("show" in argv for argv in calls))
+            self.assertEqual(len(calls), 3)
+            self.assertTrue(all("show" in argv for argv in calls[:2]))
+            self.assertEqual(calls[2], ("pacman", "-Q", "--", "garuda-dr460nized"))
 
     def test_unknown_platform(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -70,3 +71,32 @@ class EnvironmentTests(unittest.TestCase):
             (root/"etc/os-release").write_text('ID=example\nID_LIKE="garuda arch"')
             report = detect(root, {}, lambda argv: CommandResult(0, "257"), lambda name: None)
             self.assertFalse(report.reference_platform)
+
+    def test_build_distinct_from_version(self):
+        d = parse_release('ID=garuda\nID_LIKE=arch\nBUILD_ID=rolling\n')
+        self.assertEqual(d.build, "rolling")
+        self.assertIsNone(d.version)
+        self.assertIsNone(d.variant)
+
+    def test_invalid_build(self):
+        with self.assertRaises(ValueError):
+            parse_release('ID=garuda\nBUILD_ID="invalid value"')
+
+    def test_edition_evidence_is_not_variant(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"etc").mkdir()
+            (root/"etc/os-release").write_text("ID=garuda\nBUILD_ID=rolling")
+            def runner(argv):
+                return CommandResult(0, "garuda-dr460nized 1.0-1\n" if argv[0] == "pacman" else "257")
+            report = detect(root, {}, runner, lambda name: name == "pacman")
+            self.assertEqual(report.edition_evidence, ("garuda-dr460nized",))
+            self.assertIsNone(report.distribution.variant)
+            self.assertFalse(report.safe_for_mutation)
+
+    def test_invalid_edition_response(self):
+        from central_de_coisinhas.environment import Distribution, garuda_edition_evidence
+        d = Distribution("garuda", (), None, None)
+        for result in (CommandResult(1, ""), CommandResult(0, "other 1.0"),
+                       CommandResult(0, "garuda-dr460nized 1.0\nprivate 2.0")):
+            self.assertEqual(garuda_edition_evidence(d, ("pacman",), lambda argv: result), ())
