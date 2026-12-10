@@ -1,0 +1,65 @@
+{
+  "schema_version": 3,
+  "contract_id": "example-linux",
+  "distribution": {
+    "id": "example",
+    "versions": [
+      null
+    ],
+    "variants": [
+      null
+    ],
+    "builds": [
+      "rolling"
+    ]
+  },
+  "capabilities": [
+    "systemd-user",
+    "systemd-system"
+  ],
+  "protected_resources": [
+    {
+      "resource": {
+        "scope": "system",
+        "identifier": "example-core.service",
+        "adapter": "systemd"
+      },
+      "reason": "Componente essencial fictício"
+    },
+    {
+      "resource": {
+        "adapter": "xdg",
+        "scope": "user",
+        "identifier": "example-maintenance.desktop"
+      },
+      "reason": "Inicialização fictícia protegida"
+    }
+  ],
+  "additional_dependencies": [
+    {
+      "dependent": {
+        "scope": "user",
+        "identifier": "example-app.service",
+        "adapter": "systemd"
+      },
+      "required": {
+        "scope": "system",
+        "identifier": "example-core.service",
+        "adapter": "systemd"
+      },
+      "reason": "Relação conservadora fictícia"
+    }
+  ],
+  "native_packages": [
+    "example-core"
+  ],
+  "references": [],
+  "revision": 1,
+  "reviewed_on": "2026-01-01",
+  "provenance": [
+    {
+      "url": "https://example.invalid/source",
+      "revision": "example-revision"
+    }
+  ]
+}

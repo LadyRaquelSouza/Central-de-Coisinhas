@@ -40,7 +40,7 @@ def compose(base: Contract, overlays, environment: Environment):
         raise ValueError("Mixed distribution layers")
     issues = []
     for c in layers:
-        if c.schema_version != 2:
+        if c.schema_version not in (2, 3):
             issues.append(c.contract_id + ":unversioned-layer")
         issues.extend(c.contract_id + ":" + issue for issue in compatibility(c, environment).issues)
     return Composition(
