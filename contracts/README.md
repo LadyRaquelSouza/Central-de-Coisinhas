@@ -27,3 +27,6 @@ schema.json e example.json permanecem como v1 legados; schema-v2.json e example-
 
 ## Composição de camadas
 A API `contract_layers.compose` recebe base e complementos explícitos, preservando revisões e unindo restrições sem sobrescrita. Ver [CONTRACT_LAYERS.md](../docs/CONTRACT_LAYERS.md). A escolha das camadas obrigatórias, autenticação e integração ao executor permanecem pendentes; não constitui autorização.
+
+## Candidatos Garuda (não oficiais)
+Ver [candidates/README.md](candidates/README.md). Rascunhos v2 para revisão, sem ativação automática ou alegação de suporte certificado.
