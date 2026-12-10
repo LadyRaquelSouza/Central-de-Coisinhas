@@ -8,3 +8,6 @@ O futuro adaptador de mutações deverá preservar entradas locais existentes, c
 
 ## Limites de leitura (12D2-H)
 Cada entrada é aberta sem seguir symlink final, com O_NONBLOCK e verificação de arquivo regular por fstat; leitura limitada a 128 KiB mais um byte de controle. FIFO, diretório, symlink, arquivo grande ou erro de interpretação tornam a entrada desconhecida e inventário incompleto, sem fallback para entrada global. Limites conservadores: 16 raízes e 4096 entradas por diretório (inclusive arquivos não desktop); excesso sinaliza incompletude. Diretório excessivo interrompe descoberta para evitar presumir ausência de override. Não há garantia de prazo global: ancestrais, montagens remotas, consultas de executável e operações de filesystem ainda podem bloquear. Symlinks legítimos ficam desconhecidos nesta fase; futura resolução segura requer revisão. Nenhuma alteração de arquivos reais. Testes sintéticos e auditoria real posterior.
+
+## Validação exploratória 12D2-I
+Após PR #31, ensaio consentido em Garuda real concluiu a descoberta XDG sem diagnóstico de incompletude e o filtro positivo funcionou. Isso não demonstra elegibilidade de todas as entradas nem valida mutações. Nenhuma identidade particular, contagem, caminho ou estado de máquina é publicado.
