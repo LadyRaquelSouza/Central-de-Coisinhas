@@ -11,6 +11,24 @@ class ReferenceCandidateTests(unittest.TestCase):
                 contract = decode_contract((root / (name + ".json")).read_bytes())
                 self.assertEqual(contract.contract_id, name)
                 self.assertEqual(contract.distribution_id, "garuda")
-                self.assertEqual(contract.schema_version, 2)
+                self.assertEqual(contract.schema_version, 3 if name == "garuda-kde" else 2)
                 self.assertTrue(contract.provenance)
                 self.assertEqual(contract.dependencies, ())
+
+    def test_kde_preventive_coverage(self):
+        from central_de_coisinhas.core import Resource, Scope
+        root = Path(__file__).resolve().parents[1] / "contracts" / "candidates"
+        contract = decode_contract((root / "garuda-kde.json").read_bytes())
+        resources = {p.resource for p in contract.protections}
+        expected = (
+            Resource("systemd", Scope.SYSTEM, "plasmalogin.service"),
+            Resource("systemd", Scope.SYSTEM, "sddm.service"),
+            Resource("systemd", Scope.USER, "plasma-login.service"),
+            Resource("systemd", Scope.USER, "plasma-login-kwin_wayland.service"),
+            Resource("systemd", Scope.USER, "plasma-ksmserver.service"),
+            Resource("systemd", Scope.USER, "plasma-plasmashell.service"),
+            Resource("xdg", Scope.USER, "org.kde.plasmashell.desktop"),
+            Resource("xdg", Scope.USER, "org.kde.plasma-fallback-session-restore.desktop"),
+        )
+        self.assertTrue(set(expected) <= resources)
+        self.assertEqual(contract.revision, 2)
