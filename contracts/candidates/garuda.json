@@ -1,0 +1,43 @@
+{
+  "schema_version": 2,
+  "distribution": {
+    "id": "garuda",
+    "versions": [
+      null
+    ],
+    "variants": [
+      null
+    ],
+    "builds": [
+      "rolling"
+    ]
+  },
+  "capabilities": [
+    "systemd-user",
+    "systemd-system",
+    "pacman"
+  ],
+  "protected_resources": [],
+  "additional_dependencies": [],
+  "native_packages": [
+    "garuda-common-settings",
+    "garuda-config-agent",
+    "garuda-hardware-tool",
+    "garuda-health",
+    "garuda-hooks",
+    "garuda-migrations",
+    "garuda-update"
+  ],
+  "references": [
+    "https://forum.garudalinux.org/t/black-screen-on-login-251002-iso-live-sessions/46338"
+  ],
+  "revision": 1,
+  "reviewed_on": "2026-12-10",
+  "provenance": [
+    {
+      "url": "https://github.com/garuda-linux/pkgbuilds/blob/main/garuda-common-settings/PKGBUILD",
+      "revision": "e3ae46c5972cd0c8b0ef94c813bf6ee1f73c35eb"
+    }
+  ],
+  "contract_id": "garuda"
+}
