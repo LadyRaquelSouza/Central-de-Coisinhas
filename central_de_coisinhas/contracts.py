@@ -6,6 +6,7 @@ import re
 from .core import Resource, Scope
 from .registry import Registration, unique_object
 from .environment import TOKEN
+from .xdg import valid_id
 
 MAX_BYTES = 512 * 1024
 CAPABILITIES = frozenset(("systemd-user", "systemd-system", "pacman", "kde"))
@@ -72,21 +73,28 @@ def text_reason(value):
     return value
 
 
-def resource(value):
-    fields(value, "scope identifier")
-    r = Resource("systemd", Scope(value["scope"]), value["identifier"])
+def resource(value, schema=1):
+    fields(value, "scope identifier adapter" if schema == 3 else "scope identifier")
+    adapter = value["adapter"] if schema == 3 else "systemd"
+    if not isinstance(adapter, str) or adapter not in ("systemd", "xdg"):
+        raise ValueError("Unknown resource adapter")
+    r = Resource(adapter, Scope(value["scope"]), value["identifier"])
+    if adapter == "xdg" and not valid_id(r.identifier):
+        raise ValueError("Invalid XDG identity")
     Registration(r)
     return r
 
 
-def protection(value):
+def protection(value, schema=1):
     fields(value, "resource reason")
-    return Protection(resource(value["resource"]), text_reason(value["reason"]))
+    return Protection(resource(value["resource"], schema), text_reason(value["reason"]))
 
 
-def dependency(value):
+def dependency(value, schema=1):
     fields(value, "dependent required reason")
-    a, b = resource(value["dependent"]), resource(value["required"])
+    a, b = resource(value["dependent"], schema), resource(value["required"], schema)
+    if a.adapter != "systemd" or b.adapter != "systemd":
+        raise ValueError("XDG dependencies not supported")
     if a == b:
         raise ValueError("Self dependency")
     return AdditionalDependency(a, b, text_reason(value["reason"]))
@@ -134,16 +142,16 @@ def decode_contract(raw: bytes) -> Contract:
         data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object)
     except (RecursionError, UnicodeError) as exc:
         raise ValueError("Invalid contract encoding") from exc
-    if not isinstance(data, dict) or type(data.get("schema_version")) is not int or data["schema_version"] not in (1, 2):
+    if not isinstance(data, dict) or type(data.get("schema_version")) is not int or data["schema_version"] not in (1, 2, 3):
         raise ValueError("Unsupported schema")
     schema = data["schema_version"]
     common = "schema_version contract_id distribution capabilities protected_resources additional_dependencies native_packages references"
     fields(data, common if schema == 1 else common + " revision reviewed_on provenance")
     dist = fields(data["distribution"], "id versions variants" if schema == 1 else "id versions variants builds")
     nullable = lambda v: None if v is None else token(v)
-    protections = sequence(data["protected_resources"], 1024, protection)
+    protections = sequence(data["protected_resources"], 1024, lambda item: protection(item, schema))
     unique(tuple(p.resource for p in protections))
-    dependencies = sequence(data["additional_dependencies"], 1024, dependency)
+    dependencies = sequence(data["additional_dependencies"], 1024, lambda item: dependency(item, schema))
     unique(tuple((d.dependent, d.required) for d in dependencies))
     return Contract(token(data["contract_id"]), token(dist["id"]),
         unique(sequence(dist["versions"], 64, nullable, 1)),
@@ -153,7 +161,7 @@ def decode_contract(raw: bytes) -> Contract:
         unique(sequence(data["native_packages"], 2048, package)),
         unique(sequence(data["references"], 64, reference)),
         schema_version=schema,
-        revision=revision_number(data["revision"]) if schema == 2 else None,
-        reviewed_on=review_date(data["reviewed_on"]) if schema == 2 else None,
-        provenance=unique(sequence(data["provenance"], 64, source, 1)) if schema == 2 else (),
-        builds=unique(sequence(dist["builds"], 64, nullable, 1)) if schema == 2 else None)
+        revision=revision_number(data["revision"]) if schema >= 2 else None,
+        reviewed_on=review_date(data["reviewed_on"]) if schema >= 2 else None,
+        provenance=unique(sequence(data["provenance"], 64, source, 1)) if schema >= 2 else (),
+        builds=unique(sequence(dist["builds"], 64, nullable, 1)) if schema >= 2 else None)
