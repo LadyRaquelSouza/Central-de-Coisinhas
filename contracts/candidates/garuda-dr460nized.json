@@ -1,0 +1,38 @@
+{
+  "schema_version": 2,
+  "distribution": {
+    "id": "garuda",
+    "versions": [
+      null
+    ],
+    "variants": [
+      null
+    ],
+    "builds": [
+      "rolling"
+    ]
+  },
+  "capabilities": [
+    "systemd-user",
+    "systemd-system",
+    "pacman",
+    "kde"
+  ],
+  "protected_resources": [],
+  "additional_dependencies": [],
+  "native_packages": [
+    "garuda-dr460nized"
+  ],
+  "references": [
+    "https://forum.garudalinux.org/t/black-screen-on-login-251002-iso-live-sessions/46338"
+  ],
+  "revision": 1,
+  "reviewed_on": "2026-12-10",
+  "provenance": [
+    {
+      "url": "https://github.com/garuda-linux/pkgbuilds/blob/main/garuda-dr460nized/PKGBUILD",
+      "revision": "15106e61b8e266349b519cd1b7c9614c63057630"
+    }
+  ],
+  "contract_id": "garuda-dr460nized"
+}
