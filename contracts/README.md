@@ -30,3 +30,6 @@ A API `contract_layers.compose` recebe base e complementos explícitos, preserva
 
 ## Candidatos Garuda (não oficiais)
 Ver [candidates/README.md](candidates/README.md). Rascunhos v2 para revisão, sem ativação automática ou alegação de suporte certificado.
+
+## Esquema v3: proteção XDG
+V3 mantém metadados v2 e exige adapter explícito em cada identidade de recurso. Proteções aceitam systemd (service/socket) e xdg (scope user, identificador .desktop, subconjunto comum dos validadores Resource e valid_id). Proteção XDG abrange identidade lógica do autostart, inclusive override local; não representa caminho nem permite escrita. Relações adicionais continuam exclusivamente systemd; v1/v2 mantêm formato estrito anterior. Exemplo v3 fictício. A composição aceita v2/v3, sem conferir autorização. Nenhum candidato promovido; aplicação efetiva da blindagem, cobertura de identidades fora do subconjunto e integração XDG permanecem pendentes.
