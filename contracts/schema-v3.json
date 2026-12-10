@@ -1,0 +1,265 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Central distribution contract v3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_id",
+    "distribution",
+    "capabilities",
+    "protected_resources",
+    "additional_dependencies",
+    "native_packages",
+    "references",
+    "revision",
+    "reviewed_on",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 3
+    },
+    "contract_id": {
+      "$ref": "#/$defs/token"
+    },
+    "distribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "versions",
+        "variants",
+        "builds"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/token"
+        },
+        "versions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "variants": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "builds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 4,
+      "items": {
+        "enum": [
+          "systemd-user",
+          "systemd-system",
+          "pacman",
+          "kde"
+        ]
+      }
+    },
+    "protected_resources": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "resource",
+          "reason"
+        ],
+        "properties": {
+          "resource": {
+            "$ref": "#/$defs/resource"
+          },
+          "reason": {
+            "$ref": "#/$defs/description"
+          }
+        }
+      }
+    },
+    "additional_dependencies": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dependent",
+          "required",
+          "reason"
+        ],
+        "properties": {
+          "dependent": {
+            "$ref": "#/$defs/systemd_resource"
+          },
+          "required": {
+            "$ref": "#/$defs/systemd_resource"
+          },
+          "reason": {
+            "$ref": "#/$defs/description"
+          }
+        }
+      }
+    },
+    "native_packages": {
+      "type": "array",
+      "maxItems": 2048,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9@._+-]{0,127}$"
+      }
+    },
+    "references": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 512,
+        "pattern": "^https://[^\\s]+$"
+      }
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "reviewed_on": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "provenance": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "revision"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^https://[^\\s]+$"
+          },
+          "revision": {
+            "$ref": "#/$defs/token"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "token": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "resource": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/systemd_resource"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "adapter",
+            "scope",
+            "identifier"
+          ],
+          "properties": {
+            "adapter": {
+              "const": "xdg"
+            },
+            "scope": {
+              "const": "user"
+            },
+            "identifier": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.@-]{0,246}\\.desktop$"
+            }
+          }
+        }
+      ]
+    },
+    "systemd_resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "identifier",
+        "adapter"
+      ],
+      "properties": {
+        "scope": {
+          "enum": [
+            "user",
+            "system"
+          ]
+        },
+        "identifier": {
+          "type": "string",
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.@:-]*\\.(service|socket)$"
+        },
+        "adapter": {
+          "const": "systemd"
+        }
+      }
+    }
+  }
+}
