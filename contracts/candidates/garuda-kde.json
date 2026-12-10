@@ -1,0 +1,69 @@
+{
+  "schema_version": 2,
+  "distribution": {
+    "id": "garuda",
+    "versions": [
+      null
+    ],
+    "variants": [
+      null
+    ],
+    "builds": [
+      "rolling"
+    ]
+  },
+  "capabilities": [
+    "systemd-user",
+    "systemd-system",
+    "pacman",
+    "kde"
+  ],
+  "protected_resources": [
+    {
+      "resource": {
+        "scope": "system",
+        "identifier": "plasmalogin.service"
+      },
+      "reason": "Gerenciador de login gráfico; restrição preventiva."
+    },
+    {
+      "resource": {
+        "scope": "user",
+        "identifier": "plasma-login-kwin_wayland.service"
+      },
+      "reason": "Compositor do login gráfico; restrição preventiva."
+    },
+    {
+      "resource": {
+        "scope": "user",
+        "identifier": "plasma-ksmserver.service"
+      },
+      "reason": "Gerenciamento de sessão Plasma; restrição preventiva."
+    },
+    {
+      "resource": {
+        "scope": "user",
+        "identifier": "plasma-plasmashell.service"
+      },
+      "reason": "Shell da sessão Plasma; restrição preventiva."
+    }
+  ],
+  "additional_dependencies": [],
+  "native_packages": [],
+  "references": [
+    "https://forum.garudalinux.org/t/black-screen-on-login-251002-iso-live-sessions/46338"
+  ],
+  "revision": 1,
+  "reviewed_on": "2026-12-10",
+  "provenance": [
+    {
+      "url": "https://archlinux.org/packages/extra/x86_64/plasma-login-manager/files/",
+      "revision": "6.8.4-1"
+    },
+    {
+      "url": "https://archlinux.org/packages/extra/x86_64/plasma-workspace/files/",
+      "revision": "6.8.4-1"
+    }
+  ],
+  "contract_id": "garuda-kde"
+}
