@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "distribution": {
     "id": "garuda",
     "versions": [
@@ -22,30 +22,66 @@
     {
       "resource": {
         "scope": "system",
-        "identifier": "plasmalogin.service"
+        "identifier": "plasmalogin.service",
+        "adapter": "systemd"
       },
       "reason": "Gerenciador de login gráfico; restrição preventiva."
     },
     {
       "resource": {
         "scope": "user",
-        "identifier": "plasma-login-kwin_wayland.service"
+        "identifier": "plasma-login-kwin_wayland.service",
+        "adapter": "systemd"
       },
       "reason": "Compositor do login gráfico; restrição preventiva."
     },
     {
       "resource": {
         "scope": "user",
-        "identifier": "plasma-ksmserver.service"
+        "identifier": "plasma-ksmserver.service",
+        "adapter": "systemd"
       },
       "reason": "Gerenciamento de sessão Plasma; restrição preventiva."
     },
     {
       "resource": {
         "scope": "user",
-        "identifier": "plasma-plasmashell.service"
+        "identifier": "plasma-plasmashell.service",
+        "adapter": "systemd"
       },
       "reason": "Shell da sessão Plasma; restrição preventiva."
+    },
+    {
+      "resource": {
+        "adapter": "systemd",
+        "scope": "system",
+        "identifier": "sddm.service"
+      },
+      "reason": "Alternativa de login gráfico; restrição preventiva, sem presumir ativação."
+    },
+    {
+      "resource": {
+        "adapter": "systemd",
+        "scope": "user",
+        "identifier": "plasma-login.service"
+      },
+      "reason": "Sessão de autenticação gráfica Plasma; restrição preventiva."
+    },
+    {
+      "resource": {
+        "adapter": "xdg",
+        "scope": "user",
+        "identifier": "org.kde.plasmashell.desktop"
+      },
+      "reason": "Inicialização alternativa da interface Plasma; restrição preventiva."
+    },
+    {
+      "resource": {
+        "adapter": "xdg",
+        "scope": "user",
+        "identifier": "org.kde.plasma-fallback-session-restore.desktop"
+      },
+      "reason": "Restauração alternativa da sessão Plasma; restrição preventiva."
     }
   ],
   "additional_dependencies": [],
@@ -53,7 +89,7 @@
   "references": [
     "https://forum.garudalinux.org/t/black-screen-on-login-251002-iso-live-sessions/46338"
   ],
-  "revision": 1,
+  "revision": 2,
   "reviewed_on": "2026-12-10",
   "provenance": [
     {
@@ -63,6 +99,10 @@
     {
       "url": "https://archlinux.org/packages/extra/x86_64/plasma-workspace/files/",
       "revision": "6.8.4-1"
+    },
+    {
+      "url": "https://archlinux.org/packages/extra/x86_64/sddm/files/",
+      "revision": "0.21.0-7"
     }
   ],
   "contract_id": "garuda-kde"
