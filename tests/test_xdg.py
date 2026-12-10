@@ -93,3 +93,51 @@ class XdgTests(unittest.TestCase):
         with patch("subprocess.Popen", side_effect=AssertionError("No execution")):
             self.assertIs(self.entry().eligibility, Eligibility.ELIGIBLE)
         self.assertEqual(path.read_bytes(), before)
+
+    def test_fifo_does_not_block_or_fall_back(self):
+        import os
+        self.write(self.system, self.standard())
+        directory = self.user / "autostart"
+        directory.mkdir(parents=True)
+        os.mkfifo(directory / "example.desktop")
+        result = discover(self.roots)
+        self.assertFalse(result.complete)
+        self.assertEqual(len(result.entries), 1)
+        self.assertTrue(result.entries[0].user_override)
+        self.assertIs(result.entries[0].eligibility, Eligibility.UNKNOWN)
+
+    def test_symlink_is_unknown(self):
+        self.write(self.system, self.standard())
+        directory = self.user / "autostart"
+        directory.mkdir(parents=True)
+        (directory / "example.desktop").symlink_to(self.system / "autostart/example.desktop")
+        result = discover(self.roots)
+        self.assertFalse(result.complete)
+        self.assertIs(result.entries[0].eligibility, Eligibility.UNKNOWN)
+
+    def test_oversize_is_unknown(self):
+        from central_de_coisinhas.xdg import MAX_ENTRY_BYTES
+        self.write(self.user, self.standard() + "#" * MAX_ENTRY_BYTES)
+        result = discover(self.roots)
+        self.assertFalse(result.complete)
+        self.assertIs(result.entries[0].eligibility, Eligibility.UNKNOWN)
+
+    def test_directory_limit_stops_lower_priority(self):
+        self.write(self.user, self.standard(), "one.desktop")
+        self.write(self.user, self.standard(), "two.desktop")
+        self.write(self.system, self.standard())
+        with patch("central_de_coisinhas.xdg.MAX_DIRECTORY_ENTRIES", 1):
+            result = discover(self.roots)
+        self.assertFalse(result.complete)
+        self.assertEqual(result.entries, ())
+
+    def test_root_limit(self):
+        self.write(self.system, self.standard())
+        with patch("central_de_coisinhas.xdg.MAX_ROOTS", 1):
+            result = discover(self.roots)
+        self.assertFalse(result.complete)
+        self.assertEqual(result.entries, ())
+
+    def test_malformed_marks_incomplete(self):
+        self.write(self.user, "broken")
+        self.assertFalse(discover(self.roots).complete)
