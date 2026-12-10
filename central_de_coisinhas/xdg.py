@@ -7,6 +7,12 @@ import configparser
 import os
 import re
 import shutil
+import stat
+from itertools import islice
+
+MAX_ENTRY_BYTES = 128 * 1024
+MAX_DIRECTORY_ENTRIES = 4096
+MAX_ROOTS = 16
 
 
 class Eligibility(str, Enum):
@@ -24,6 +30,7 @@ class Entry:
     user_override: bool
     eligibility: Eligibility
     name: str = ""
+    read_ok: bool = True
 
 
 def config_roots(environment: Mapping[str, str], home: Path) -> tuple[Path, ...]:
@@ -46,17 +53,25 @@ def valid_id(identifier: str) -> bool:
 def inspect_entry(path: Path, user_override: bool, desktops: tuple[str, ...],
                   executable=shutil.which) -> Entry:
     """Interpret a limited subset; eligibility never proves actual execution."""
-    def entry(state, name=""):
-        return Entry(path.name, path, user_override, state, name)
+    def entry(state, name="", read_ok=True):
+        return Entry(path.name, path, user_override, state, name, read_ok)
 
     parser = configparser.ConfigParser(interpolation=None, strict=True)
     parser.optionxform = str
     try:
-        with path.open(encoding="utf-8") as handle:
-            parser.read_file(handle)
+        # Do not follow leaf symlinks or block opening a FIFO.
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as handle:
+            info = os.fstat(handle.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_ENTRY_BYTES:
+                return entry(Eligibility.UNKNOWN, read_ok=False)
+            raw = handle.read(MAX_ENTRY_BYTES + 1)
+        if len(raw) > MAX_ENTRY_BYTES:
+            return entry(Eligibility.UNKNOWN, read_ok=False)
+        parser.read_string(raw.decode("utf-8"))
         data = parser["Desktop Entry"]
     except (OSError, UnicodeError, configparser.Error, KeyError):
-        return entry(Eligibility.UNKNOWN)
+        return entry(Eligibility.UNKNOWN, read_ok=False)
     name = data.get("Name", "")
     hidden = data.get("Hidden", "false")
     if hidden == "true":
@@ -103,10 +118,14 @@ def discover(roots: tuple[Path, ...], desktops: tuple[str, ...] = (),
     results must not be trusted for mutations in that case.
     """
     selected = {}
-    complete = True
-    for index, root in enumerate(roots):
+    complete = len(roots) <= MAX_ROOTS
+    for index, root in enumerate(roots[:MAX_ROOTS]):
         try:
-            paths = sorted((root / "autostart").iterdir())
+            paths = list(islice((root / "autostart").iterdir(), MAX_DIRECTORY_ENTRIES + 1))
+            if len(paths) > MAX_DIRECTORY_ENTRIES:
+                complete = False
+                break
+            paths.sort()
         except FileNotFoundError:
             continue
         except OSError:
@@ -120,4 +139,6 @@ def discover(roots: tuple[Path, ...], desktops: tuple[str, ...] = (),
                 continue
             if path.name not in selected:
                 selected[path.name] = inspect_entry(path, index == 0, desktops, executable)
+                if not selected[path.name].read_ok:
+                    complete = False
     return Inventory(tuple(selected[key] for key in sorted(selected)), complete)
