@@ -52,3 +52,6 @@ Central prioriza ecossistemas personalizados: serviços criados ou incorporados 
 
 ## Aprimoramentos de diagnóstico
 Antes do lançamento, distinguir serviço oneshot de consumidor persistente, sem sugerir desativação apenas por estar habilitado. Investigar diagnóstico ZRAM somente leitura (capacidade lógica, dados originais/comprimidos, memória física alocada, overhead e atividade de swap); não confundir ocupação de swap comprimida com pressão de memória. Não alterar configuração de ZRAM. Sem medições particulares no repositório.
+
+## Central Focus (expansão futura)
+Proposta e continuidade em [FOCUS.md](FOCUS.md). Experimentos suspensos; revisar em 12H sem antecipar executor nem ampliar requisitos de lançamento sem decisão explícita. Monitor temporário opt-in é proposta futura, não alteração da política atual contra monitor residente.
