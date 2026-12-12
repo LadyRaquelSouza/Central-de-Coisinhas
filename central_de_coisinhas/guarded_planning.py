@@ -38,7 +38,8 @@ def plan_guarded_group(targets, action, observations, *, composition=None,
                                    identity_observation=(identity_observations or {}).get(resource),
                                    composition=composition)
         reasons.append(resource.identifier + ": " + plan.reason)
-    return GroupPlan(False, (), "; ".join(reasons))
+    reasons.append("executor-not-available")
+    return GroupPlan(False, (), "; ".join(dict.fromkeys(reasons)))
 
 
 def _index(observations):
