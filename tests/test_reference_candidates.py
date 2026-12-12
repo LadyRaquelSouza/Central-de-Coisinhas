@@ -32,3 +32,15 @@ class ReferenceCandidateTests(unittest.TestCase):
         )
         self.assertTrue(set(expected) <= resources)
         self.assertEqual(contract.revision, 2)
+
+    def test_garuda_maintenance_protections(self):
+        from central_de_coisinhas.core import Resource, Scope
+        root = Path(__file__).resolve().parents[1] / "contracts" / "candidates"
+        contract = decode_contract((root / "garuda.json").read_bytes())
+        resources = {p.resource for p in contract.protections}
+        for name in ("garuda-pacman-lock.service", "garuda-pacman-snapshot-reject.service"):
+            self.assertIn(Resource("systemd", Scope.SYSTEM, name), resources)
+            self.assertTrue(any(url.endswith("/" + name) and revision ==
+                                "fe57834ca611505ac005647ff4da1bc5ff050ed5"
+                                for url, revision in contract.provenance))
+        self.assertEqual(contract.revision, 2)

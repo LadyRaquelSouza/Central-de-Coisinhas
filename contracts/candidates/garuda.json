@@ -17,7 +17,22 @@
     "systemd-system",
     "pacman"
   ],
-  "protected_resources": [],
+  "protected_resources": [
+    {
+      "resource": {
+        "scope": "system",
+        "identifier": "garuda-pacman-lock.service"
+      },
+      "reason": "Infraestrutura de manutenção do bloqueio do banco Pacman; proteção preventiva."
+    },
+    {
+      "resource": {
+        "scope": "system",
+        "identifier": "garuda-pacman-snapshot-reject.service"
+      },
+      "reason": "Infraestrutura de proteção de transações em boot por snapshot; proteção preventiva."
+    }
+  ],
   "additional_dependencies": [],
   "native_packages": [
     "garuda-common-settings",
@@ -31,12 +46,20 @@
   "references": [
     "https://forum.garudalinux.org/t/black-screen-on-login-251002-iso-live-sessions/46338"
   ],
-  "revision": 1,
-  "reviewed_on": "2026-12-10",
+  "revision": 2,
+  "reviewed_on": "2026-12-11",
   "provenance": [
     {
       "url": "https://github.com/garuda-linux/pkgbuilds/blob/main/garuda-common-settings/PKGBUILD",
       "revision": "e3ae46c5972cd0c8b0ef94c813bf6ee1f73c35eb"
+    },
+    {
+      "url": "https://gitlab.com/garuda-linux/themes-and-settings/settings/garuda-common-settings/-/blob/fe57834ca611505ac005647ff4da1bc5ff050ed5/usr/lib/systemd/system/garuda-pacman-lock.service",
+      "revision": "fe57834ca611505ac005647ff4da1bc5ff050ed5"
+    },
+    {
+      "url": "https://gitlab.com/garuda-linux/themes-and-settings/settings/garuda-common-settings/-/blob/fe57834ca611505ac005647ff4da1bc5ff050ed5/usr/lib/systemd/system/garuda-pacman-snapshot-reject.service",
+      "revision": "fe57834ca611505ac005647ff4da1bc5ff050ed5"
     }
   ],
   "contract_id": "garuda"
