@@ -63,7 +63,7 @@ class ProtectionTests(unittest.TestCase):
             self.assertIn("unsupported-resource-action", result.reasons)
 
     def test_bad_restrictions_rejected(self):
-        for rules in ([], (Protection(self.resource, ""),), (Protection(self.resource, "bad\\nreason"),)):
+        for rules in ([], (Protection(self.resource, ""),), (Protection(self.resource, "bad\nreason"),)):
             with self.assertRaises(ValueError):
                 evaluate(self.resource, Action.STOP, self.evidence, rules)
 
