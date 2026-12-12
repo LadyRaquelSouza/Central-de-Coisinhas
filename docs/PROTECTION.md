@@ -16,3 +16,6 @@ Testes sintéticos de proteção não contornável por permissões, perfis ou sn
 Referências técnicas: https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html e https://www.freedesktop.org/software/systemd/man/latest/systemctl.html.
 
 Esta é uma especificação, não uma blindagem já implementada. A implementação e auditoria são bloqueadores de lançamento e precedem qualquer executor real.
+
+## Sequência 12E
+A revisão [REFERENCE_REVIEW.md](REFERENCE_REVIEW.md) permite iniciar a implementação pura da blindagem enquanto a pesquisa de referência permanece aberta. Primeiro incremento: veto obrigatório independente de permissões, identidades por adaptador/escopo, restrições aditivas, incerteza bloqueante e razões explícitas. Ausência de veto conhecido não autoriza ação. Integração aos planejadores e validação dos bloqueadores antecedem executor.
