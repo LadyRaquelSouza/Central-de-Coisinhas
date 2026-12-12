@@ -45,7 +45,7 @@ class PhaseImpactTests(unittest.TestCase):
     def test_restart_and_ordering(self):
         g = self.graph(Edge(self.a, "After", self.b))
         self.assertEqual(set(explore(g, self.a, Action.RESTART).phases),
-                         {Phase(self.a, "start"), Phase(self.a, "stop")})
+                         {Phase(self.a, "restart"), Phase(self.a, "start"), Phase(self.a, "stop")})
 
     def test_startup_context_only(self):
         g = self.graph(Edge(self.a, "Requires", self.b),
@@ -88,3 +88,57 @@ class PhaseImpactTests(unittest.TestCase):
                        Edge(self.b, "Requires", self.c))
         self.assertEqual(set(explore(g, self.a, Action.STOP).phases),
                          {Phase(self.a, "stop"), Phase(self.b, "context")})
+
+    def test_restart_propagates_lifecycle_transitively(self):
+        g = self.graph(Edge(self.b, "PartOf", self.a),
+                       Edge(self.b, "ConsistsOf", self.c),
+                       Edge(self.c, "Requires", self.d))
+        result = explore(g, self.a, Action.RESTART)
+        self.assertIn(Phase(self.b, "restart"), result.phases)
+        self.assertIn(Phase(self.c, "restart"), result.phases)
+        self.assertIn(Phase(self.d, "start"), result.phases)
+        self.assertNotIn(Phase(self.d, "restart"), result.phases)
+
+    def test_restart_requires_and_bindsto(self):
+        g = self.graph(Edge(self.a, "RequiredBy", self.b),
+                       Edge(self.c, "BindsTo", self.b))
+        result = explore(g, self.a, Action.RESTART)
+        self.assertIn(Phase(self.b, "restart"), result.phases)
+        self.assertIn(Phase(self.c, "restart"), result.phases)
+
+    def test_conflict_stop_not_restart(self):
+        g = self.graph(Edge(self.a, "Conflicts", self.b),
+                       Edge(self.c, "PartOf", self.b))
+        result = explore(g, self.a, Action.RESTART)
+        self.assertIn(Phase(self.c, "stop"), result.phases)
+        self.assertNotIn(Phase(self.c, "restart"), result.phases)
+        self.assertNotIn(Phase(self.c, "start"), result.phases)
+
+    def test_stop_propagation_during_restart(self):
+        g = self.graph(Edge(self.a, "PropagatesStopTo", self.b))
+        result = explore(g, self.a, Action.RESTART)
+        self.assertIn(Phase(self.b, "stop"), result.phases)
+        self.assertNotIn(Phase(self.b, "restart"), result.phases)
+        self.assertNotIn(Phase(self.b, "start"), result.phases)
+
+    def test_plain_stop_does_not_restart_dependents(self):
+        g = self.graph(Edge(self.b, "PartOf", self.a))
+        result = explore(g, self.a, Action.STOP)
+        self.assertEqual(set(result.phases),
+                         {Phase(self.a, "stop"), Phase(self.b, "stop")})
+
+    def test_restart_cycle_and_inactive_annotation(self):
+        g = self.graph(Edge(self.b, "PartOf", self.a),
+                       Edge(self.a, "PartOf", self.b))
+        result = explore(g, self.a, Action.RESTART,
+                         ((self.b, Runtime.INACTIVE),))
+        self.assertEqual(len(result.phases), 6)
+        self.assertIn((self.b, Runtime.INACTIVE), result.states)
+        self.assertIn("restart-job-semantics-unresolved", result.issues)
+        self.assertFalse(result.safe_for_mutation)
+
+    def test_wants_does_not_propagate_restart(self):
+        g = self.graph(Edge(self.b, "Wants", self.a))
+        result = explore(g, self.a, Action.RESTART)
+        self.assertIn(Phase(self.b, "context"), result.phases)
+        self.assertNotIn(Phase(self.b, "restart"), result.phases)
