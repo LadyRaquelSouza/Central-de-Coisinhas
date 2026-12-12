@@ -1,5 +1,6 @@
 """Additive composition of explicitly supplied contracts; never an authorization."""
 from dataclasses import dataclass
+from itertools import islice
 from .contracts import Contract, Protection, AdditionalDependency
 from .contract_store import compatibility
 from .environment import Environment
@@ -31,7 +32,7 @@ def compose(base: Contract, overlays, environment: Environment):
     supplied restrictions as conservative hints, even on mismatch; the result
     cannot be used to authorize anything. Selection/trust is a separate gate.
     """
-    layers = (base, *tuple(overlays))
+    layers = (base, *tuple(islice(overlays, MAX_LAYERS)))
     if len(layers) > MAX_LAYERS or any(not isinstance(c, Contract) for c in layers):
         raise ValueError("Invalid contract layers")
     if len({c.contract_id for c in layers}) != len(layers):
