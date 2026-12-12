@@ -3,7 +3,8 @@ from dataclasses import asdict
 import json
 from .core import Resource, Scope, Runtime, Startup
 from .registry import read_registry, write_registry, registry_path
-from .profiles import Desired, Profile, capture, restoration_profile, plan_profile, encode_document
+from .profiles import Desired, Profile, capture, encode_document
+from .guarded_planning import plan_guarded_profile, plan_guarded_restoration
 from .document_store import DocumentStore
 from .systemd import SystemdObserver
 
@@ -72,8 +73,8 @@ def handle(args, environment, home, emit):
         emit({"saved": snapshot.name, "observations": len(observations)})
         return 0
     document = store.load(args.name)
-    profile = restoration_profile(document) if kind == "snapshot" else document
-    # Real dependency collection is not implemented. Never assert completeness.
-    plan = plan_profile(profile, (), (), registry, complete=False)
+    # No current operational evidence is collected here yet. Never assert completeness.
+    plan = (plan_guarded_restoration(document, ()) if kind == "snapshot"
+            else plan_guarded_profile(document, ()))
     emit(asdict(plan))
     return 0 if plan.permitted else 1
