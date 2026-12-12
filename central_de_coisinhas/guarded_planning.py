@@ -7,28 +7,45 @@ from .core import Action, Observation, Plan, Scope, Resource
 from .groups import GroupPlan
 from .profiles import Profile, ProfilePlan, Snapshot, restoration_profile
 from .observed_protection import evaluate_observed
+from .context_review import review_context
+from .contract_layers import Composition
+from .environment import Environment
+from datetime import datetime, timezone
+
+
+def _context_reasons(environment, composition):
+    if environment is not None and not isinstance(environment, Environment):
+        raise ValueError("Invalid environment")
+    if composition is not None and not isinstance(composition, Composition):
+        raise ValueError("Invalid composition")
+    if environment is None or composition is None:
+        return ("context-review-unavailable",)
+    # UTC wall clock, not a trusted time source. No caller date override.
+    review = review_context(environment, composition, today=datetime.now(timezone.utc).date())
+    return tuple("context-review:" + issue for issue in review.issues)
+
 
 
 def plan_guarded_action(observation: Observation, action: Action, *,
-                        identity_observation=None, composition=None) -> Plan:
+                        identity_observation=None, composition=None, environment=None) -> Plan:
     if not isinstance(observation, Observation) or not isinstance(action, Action):
         raise ValueError("Invalid planning input")
     resource = observation.resource
     veto = evaluate_observed(resource, action, identity_observation, composition)
     # Explicit independent barrier: never convert a non-veto to authorization.
-    reasons = tuple(dict.fromkeys((*veto.reasons, "executor-not-available")))
+    reasons = tuple(dict.fromkeys((*veto.reasons, *_context_reasons(environment, composition), "executor-not-available")))
     return Plan(resource, action, observation, False, False,
                 resource.scope is Scope.SYSTEM, "; ".join(reasons))
 
 
 def plan_guarded_group(targets, action, observations, *, composition=None,
-                       identity_observations=None) -> GroupPlan:
+                       identity_observations=None, environment=None) -> GroupPlan:
     if not isinstance(action, Action) or not isinstance(targets, tuple) or not targets:
         raise ValueError("Invalid group input")
     if any(not isinstance(r, Resource) for r in targets) or len(set(targets)) != len(targets):
         raise ValueError("Invalid targets")
     observed = _index(observations)
-    reasons = []
+    reasons = list(_context_reasons(environment, composition))
     for resource in targets:
         observation = observed.get(resource)
         if observation is None:
@@ -36,7 +53,7 @@ def plan_guarded_group(targets, action, observations, *, composition=None,
             continue
         plan = plan_guarded_action(observation, action,
                                    identity_observation=(identity_observations or {}).get(resource),
-                                   composition=composition)
+                                   composition=composition, environment=environment)
         reasons.append(resource.identifier + ": " + plan.reason)
     reasons.append("executor-not-available")
     return GroupPlan(False, (), "; ".join(dict.fromkeys(reasons)))
@@ -52,11 +69,11 @@ def _index(observations):
 
 
 def plan_guarded_profile(profile: Profile, observations: tuple[Observation, ...], *,
-                         composition=None, identity_observations=None) -> ProfilePlan:
+                         composition=None, identity_observations=None, environment=None) -> ProfilePlan:
     if not isinstance(profile, Profile):
         raise ValueError("Invalid profile")
     observed = _index(observations)
-    reasons = []
+    reasons = list(_context_reasons(environment, composition))
     from .core import Runtime, Startup
     for desired in profile.entries:
         obs = observed.get(desired.resource)
@@ -72,7 +89,7 @@ def plan_guarded_profile(profile: Profile, observations: tuple[Observation, ...]
             action = yes if wanted in (Runtime.ACTIVE, Startup.ENABLED) else no
             result = plan_guarded_group((desired.resource,), action, observations,
                                         composition=composition,
-                                        identity_observations=identity_observations)
+                                        identity_observations=identity_observations, environment=environment)
             reasons.append(result.reason)
     reasons.append("executor-not-available")
     return ProfilePlan(False, (), "; ".join(dict.fromkeys(reasons)))
