@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "classification": "reference-profile-evidence-not-authority",
+  "source": {
+    "repository": "https://gitlab.com/garuda-linux/tools/iso-profiles",
+    "revision": "760f824c1c8b1971112eeb6268762190eaa8e07c",
+    "method": "collaborator-assisted-git-show"
+  },
+  "profile": "garuda/dr460nized",
+  "root": {
+    "path": "shared/Packages-Root",
+    "build_tokens": [
+      "KERNEL",
+      "KERNEL-headers"
+    ],
+    "packages": [
+      "alsa-firmware",
+      "amd-ucode",
+      "b43-fwcutter",
+      "base",
+      "bash-completion",
+      "bzip2",
+      "coreutils",
+      "file",
+      "filesystem",
+      "findutils",
+      "gawk",
+      "gcc-libs",
+      "gettext",
+      "glibc",
+      "grep",
+      "gzip",
+      "inetutils",
+      "intel-ucode",
+      "iproute2",
+      "iputils",
+      "licenses",
+      "linux-firmware",
+      "pacman",
+      "pciutils",
+      "procps-ng",
+      "psmisc",
+      "sed",
+      "shadow"
+    ]
+  },
+  "desktop_common": {
+    "path": "shared/Packages-Desktop-Common",
+    "packages": [
+      "xdg-user-dirs",
+      "xdg-utils",
+      "snapper-support",
+      "snapper-tools",
+      "pipewire-support",
+      "wireplumber",
+      "pipewire-jack"
+    ],
+    "conditional": {
+      "extra": [
+        "downgrade",
+        "paru",
+        "fwupd",
+        "btrfs-assistant",
+        "bluetooth-support",
+        "networkmanager-support",
+        "gstreamer-meta"
+      ]
+    }
+  },
+  "desktop": {
+    "path": "garuda/dr460nized/Packages-Desktop",
+    "packages": [
+      "ugrep",
+      "firewalld",
+      "beautyline",
+      "garuda-dr460nized",
+      "garuda-fish-config",
+      "grub-theme-garuda-dr460nized",
+      "kvantum",
+      "kwin-effect-rounded-corners-git",
+      "plasma-login-manager",
+      "bluedevil",
+      "kde-gtk-config",
+      "kdeplasma-addons",
+      "kf6-servicemenus-rootactions",
+      "kinfocenter",
+      "kscreen"
+    ]
+  },
+  "shared_references": {
+    "garuda/dr460nized/Packages-Root": "../../shared/Packages-Root",
+    "garuda/dr460nized/Packages-Desktop-Common": "../../shared/Packages-Desktop-Common"
+  },
+  "settings": {
+    "path": "garuda/dr460nized/profile.conf",
+    "displaymanager": "plasmalogin",
+    "live_autologin": true,
+    "plymouth_boot": false,
+    "efi_boot_loader": "grub",
+    "enable_systemd": [
+      "avahi-daemon",
+      "bluetooth",
+      "ModemManager",
+      "NetworkManager",
+      "systemd-timesyncd",
+      "systemd-oomd",
+      "power-profiles-daemon"
+    ],
+    "disable_systemd": []
+  },
+  "limitations": [
+    "Not a resolved package manifest or installed inventory.",
+    "File modes and build-time marker semantics not independently verified.",
+    "Live and Mhwd lists, transitive dependencies and other editions not reviewed.",
+    "Enabled-by-profile does not imply active or critical.",
+    "No authority to mutate or execute."
+  ]
+}

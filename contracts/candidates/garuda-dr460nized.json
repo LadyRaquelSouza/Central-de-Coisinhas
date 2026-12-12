@@ -18,7 +18,22 @@
     "pacman",
     "kde"
   ],
-  "protected_resources": [],
+  "protected_resources": [
+    {
+      "resource": {
+        "scope": "system",
+        "identifier": "NetworkManager.service"
+      },
+      "reason": "Rede selecionada pelo perfil de instalação; restrição preventiva."
+    },
+    {
+      "resource": {
+        "scope": "system",
+        "identifier": "systemd-oomd.service"
+      },
+      "reason": "Gerenciamento de pressão de memória habilitado pelo perfil; restrição preventiva."
+    }
+  ],
   "additional_dependencies": [],
   "native_packages": [
     "garuda-dr460nized"
@@ -26,12 +41,36 @@
   "references": [
     "https://forum.garudalinux.org/t/black-screen-on-login-251002-iso-live-sessions/46338"
   ],
-  "revision": 1,
-  "reviewed_on": "2026-12-10",
+  "revision": 2,
+  "reviewed_on": "2026-12-11",
   "provenance": [
     {
       "url": "https://github.com/garuda-linux/pkgbuilds/blob/main/garuda-dr460nized/PKGBUILD",
       "revision": "15106e61b8e266349b519cd1b7c9614c63057630"
+    },
+    {
+      "url": "https://gitlab.com/garuda-linux/tools/iso-profiles/-/blob/760f824c1c8b1971112eeb6268762190eaa8e07c/shared/Packages-Root",
+      "revision": "760f824c1c8b1971112eeb6268762190eaa8e07c"
+    },
+    {
+      "url": "https://gitlab.com/garuda-linux/tools/iso-profiles/-/blob/760f824c1c8b1971112eeb6268762190eaa8e07c/shared/Packages-Desktop-Common",
+      "revision": "760f824c1c8b1971112eeb6268762190eaa8e07c"
+    },
+    {
+      "url": "https://gitlab.com/garuda-linux/tools/iso-profiles/-/blob/760f824c1c8b1971112eeb6268762190eaa8e07c/garuda/dr460nized/Packages-Root",
+      "revision": "760f824c1c8b1971112eeb6268762190eaa8e07c"
+    },
+    {
+      "url": "https://gitlab.com/garuda-linux/tools/iso-profiles/-/blob/760f824c1c8b1971112eeb6268762190eaa8e07c/garuda/dr460nized/Packages-Desktop-Common",
+      "revision": "760f824c1c8b1971112eeb6268762190eaa8e07c"
+    },
+    {
+      "url": "https://gitlab.com/garuda-linux/tools/iso-profiles/-/blob/760f824c1c8b1971112eeb6268762190eaa8e07c/garuda/dr460nized/Packages-Desktop",
+      "revision": "760f824c1c8b1971112eeb6268762190eaa8e07c"
+    },
+    {
+      "url": "https://gitlab.com/garuda-linux/tools/iso-profiles/-/blob/760f824c1c8b1971112eeb6268762190eaa8e07c/garuda/dr460nized/profile.conf",
+      "revision": "760f824c1c8b1971112eeb6268762190eaa8e07c"
     }
   ],
   "contract_id": "garuda-dr460nized"
