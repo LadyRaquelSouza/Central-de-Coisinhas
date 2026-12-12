@@ -6,3 +6,6 @@ Lotes explícitos de até 32 unidades presentes no inventário; limite de 10 seg
 
 ## Validação exploratória 12D2-I
 Consulta seletiva de unidades públicas em Garuda real concluída com todas as propriedades solicitadas presentes e sem diagnóstico de alvos externos ao inventário. A única advertência foi inventory-not-fully-inspected, esperada em seleção parcial. Não equivale a grafo completo, validação de consumidores ou segurança de mutação. Nenhuma relação específica observada nem estado particular publicado. Consolidação canônica e revalidação permanecem em 12F.
+
+## 12F1: consolidação canônica inicial
+relation_graph.consolidate reúne inventário e RelationReport em nós por escopo, mapeamento de nomes observados, arestas tipadas e diagnósticos. Aliases conflitantes não são escolhidos arbitrariamente; observações divergentes do mesmo canônico preservam arestas positivas e registram conflito. Alvos não observados permanecem no grafo. Não infere arestas reversas, requisitos a partir de Before/After, completude ou consumidores. Limites de nós, observações, aliases por observação e arestas. Sem consulta adicional, persistência ou execução. Próximo incremento: análise de direção e impacto por tipo de relação, conflitos e ativação, com bloqueio por lacunas. Testes sintéticos; dados reais e atualidade ainda precisam de validação.
