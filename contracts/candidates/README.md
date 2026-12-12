@@ -22,3 +22,6 @@ Consulta assistida pelo colaborador a clone público, via git show no commit fe5
 
 ## Revisão Dr460nized 2 (2026-12-11)
 Consulta assistida ao Git em revisão fixa das listas root, desktop-common, desktop e profile.conf. Evidência pública normalizada em [research/dr460nized-profile.json](../research/dr460nized-profile.json), separada de contratos executáveis e inventários. Marcadores KERNEL e >extra preservados; referências relativas registradas sem presumir modos dos arquivos ou semântica completa do construtor. NetworkManager e systemd-oomd recebem restrições preventivas na camada da edição; os outros cinco serviços habilitados pelo perfil não são automaticamente classificados como vitais nem liberados. A classificação dinâmica e proteção fundamental continuam obrigatórias. Nenhum pacote genérico promovido a native_packages, nenhuma relação inventada. Fontes mediadas pelo colaborador, sem autenticação independente. Conteúdo live/Mhwd e resolução de dependências ainda não estudados; não é manifesto integral de instalação.
+
+## Revisão de transição 12D2-P
+Ver [REFERENCE_REVIEW.md](../../docs/REFERENCE_REVIEW.md). Preparação exploratória suficiente para iniciar desenvolvimento independente da blindagem 12E, não para promover contratos. Pesquisa de promoção 12D continua aberta. Cobertura estrutural não é autorização, autenticidade ou completude semântica.
