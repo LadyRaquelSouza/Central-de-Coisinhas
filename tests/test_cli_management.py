@@ -81,3 +81,22 @@ class ManagementTests(unittest.TestCase):
     def test_xdg_registration_no_capture(self):
         self.assertEqual(self.call("register", "example.desktop", "--adapter", "xdg")[0], 0)
         self.assertEqual(self.call("snapshot-capture", "example")[0], 1)
+
+    def test_permissive_registry_does_not_authorize_saved_documents(self):
+        from central_de_coisinhas.core import Action, Policy
+        from central_de_coisinhas.registry import Registry, Registration, write_registry
+        resource = Resource("systemd", Scope.SYSTEM, "dbus.service")
+        write_registry(registry_path({}, self.home),
+                       Registry((Registration(resource, Policy(frozenset(Action), False)),)))
+        self.assertEqual(self.call("profile-create", "example", "dbus.service",
+                                   "--scope", "system", "--runtime", "inactive")[0], 0)
+        with patch("central_de_coisinhas.cli_management.SystemdObserver") as observer:
+            observer.return_value.observe.return_value = Observation(
+                resource, Runtime.ACTIVE, Startup.ENABLED, frozenset(Action))
+            self.assertEqual(self.call("snapshot-capture", "example")[0], 0)
+        for command in ("profile-plan", "snapshot-plan"):
+            code, data = self.call(command, "example")
+            self.assertEqual(code, 1)
+            self.assertFalse(data["permitted"])
+            self.assertEqual(data["groups"], [])
+            self.assertIn("executor-not-available", data["reason"])
