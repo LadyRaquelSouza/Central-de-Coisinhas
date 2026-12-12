@@ -39,8 +39,7 @@ class Veto:
         return False
 
 
-# Exact, deliberately minimal baseline; not a complete essential-unit list.
-# Alias resolution and category classification belong to subsequent increments.
+# Exact preventive baseline; not a complete essential-unit list.
 FUNDAMENTAL = (
     Protection(Resource("systemd", Scope.SYSTEM, "dbus.service"), "system-bus"),
     Protection(Resource("systemd", Scope.SYSTEM, "dbus.socket"), "system-bus"),
@@ -50,6 +49,11 @@ FUNDAMENTAL = (
     Protection(Resource("systemd", Scope.SYSTEM, "systemd-udevd.service"), "device-management"),
     Protection(Resource("systemd", Scope.SYSTEM, "systemd-journald.service"), "system-journal"),
     Protection(Resource("systemd", Scope.SYSTEM, "polkit.service"), "authorization"),
+    Protection(Resource("systemd", Scope.SYSTEM, "display-manager.service"), "graphical-login"),
+    Protection(Resource("systemd", Scope.SYSTEM, "systemd-remount-fs.service"), "boot-filesystems"),
+    Protection(Resource("systemd", Scope.SYSTEM, "systemd-fsck-root.service"), "boot-filesystems"),
+    Protection(Resource("systemd", Scope.SYSTEM, "systemd-udevd-control.socket"), "device-management"),
+    Protection(Resource("systemd", Scope.SYSTEM, "systemd-udevd-kernel.socket"), "device-management"),
 )
 
 
