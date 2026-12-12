@@ -36,7 +36,7 @@ def explore(graph: Graph, target: Node, action: Action,
     """Keep context terminal; preserve possible mixed effects despite state hints.
 
     State observations annotate risks, never suppress them. Restart seeds
-    both phases without claiming an execution order or atomic snapshot.
+    a distinct restart phase, expanded into potential start and stop effects.
     """
     baseline = analyze(graph, target, action)
     aliases = dict(graph.aliases)
@@ -60,6 +60,12 @@ def explore(graph: Graph, target: Node, action: Action,
         source = Phase(a, phase)
         adjacency[source].add(PhaseLink(source, effect, Phase(b, destination)))
 
+    # A restart is distinct from a stop caused by conflict or propagation.
+    # Expand only explicitly reached restart phases, not arbitrary stops.
+    for node in nodes | {baseline.target}:
+        add(node, "restart", "restart-stop-phase", node, "stop")
+        add(node, "restart", "restart-start-phase", node, "start")
+
     for edge in graph.edges:
         a, b, kind = edge.source, edge.target, edge.kind
         if kind in INVERSE:
@@ -77,6 +83,8 @@ def explore(graph: Graph, target: Node, action: Action,
             add(b, "start", "potential-conflict-stop", a, "stop")
         if kind in ("Requires", "BindsTo", "PartOf"):
             add(b, "stop", "potential-dependent-stop:" + kind, a, "stop")
+        if kind in ("Requires", "BindsTo", "PartOf"):
+            add(b, "restart", "potential-dependent-restart:" + kind, a, "restart")
         if kind == "PropagatesStopTo":
             add(a, "stop", "potential-stop-propagation", b, "stop")
         if kind in ("Wants", "Requisite"):
@@ -90,7 +98,7 @@ def explore(graph: Graph, target: Node, action: Action,
                 add(b, phase, "activation-context", a, "context")
     seeds = {
         Action.START: ("start",), Action.STOP: ("stop",),
-        Action.RESTART: ("stop", "start"), Action.ENABLE: ("startup",),
+        Action.RESTART: ("restart",), Action.ENABLE: ("startup",),
         Action.DISABLE: ("startup",),
     }
     seen = {Phase(baseline.target, phase) for phase in seeds[action]}
@@ -107,7 +115,7 @@ def explore(graph: Graph, target: Node, action: Action,
     if any(known.get(n) not in (Runtime.ACTIVE, Runtime.INACTIVE, Runtime.FAILED)
            for n in relevant):
         issues.append("phase-states-incomplete-or-unstable")
-    issues.extend(("phase-state-freshness-unverified", "restart-propagation-unresolved",
+    issues.extend(("phase-state-freshness-unverified", "restart-job-semantics-unresolved",
                    "phase-order-and-jobs-unresolved"))
     return PhaseImpact(tuple(sorted(seen)), tuple(sorted(links)),
                        tuple(sorted((n, known.get(n, Runtime.UNKNOWN)) for n in relevant)),
