@@ -70,3 +70,6 @@ Critérios independentes de política e evidência submetidos a revisão. Após 
 
 ## Atualização 12E2-C
 Critérios independentes integrados aos caminhos guarded, sem autorização. Após CI e merge, preparar edição segura e explícita de políticas locais, preservando proteções obrigatórias. Pesquisa Garuda, confiança e validação real pendentes.
+
+## Atualização 12E2-D
+Edição explícita de política local e CLI submetidas a revisão. Após CI e merge, integrar editor à GUI e leitura efetiva no planejamento em incrementos limitados; pesquisa Garuda, autenticação e validação permanecem bloqueadoras.
