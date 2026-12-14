@@ -64,3 +64,6 @@ Revisão de integração do Marco I: restrições fundamentais positivas no resu
 
 ## Atualização 12E2-A
 Marco I de implementação aprovado e incorporado (#89); ensaios reais pendentes. Modelo de alegações positivas por recurso/ação submetido a revisão. Após CI e merge, detalhar critérios verificáveis e política explícita; trilha 12D de promoção continua aberta. Não iniciar executor.
+
+## Atualização 12E2-B
+Critérios independentes de política e evidência submetidos a revisão. Após CI e merge, integrar diagnósticos à fronteira guarded e preparar edição segura de política local; pesquisa Garuda e confiança continuam bloqueadoras. Sem executor.
