@@ -187,7 +187,21 @@ class ResourcePage(QWidget):
         except ValueError:
             self.show_result(None, "Selecione uma unidade systemd válida.")
             return
-        self.launch(lambda: self.backend.assess_stop(resource))
+        self.output.clear()
+        self.status.setText("Avaliando encerramento…")
+
+        def deliver(value, error):
+            try:
+                unchanged = self.selected() == resource
+            except ValueError:
+                unchanged = False
+            if not unchanged:
+                self.invalidate_assessment()
+                return
+            self.show_result(value, error)
+
+        if not self.tasks.submit(lambda: self.backend.assess_stop(resource), deliver):
+            self.status.setText("Outra consulta está em andamento.")
 
     def register(self):
         try:
