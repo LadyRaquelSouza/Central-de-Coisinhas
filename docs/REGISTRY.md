@@ -8,3 +8,6 @@ Limites: armazenamento Linux, escritor único, diretórios ancestrais confiávei
 
 ## 12E2-D: edição explícita
 policy_edit.revise/save substitui política de um recurso já cadastrado, sem transferência por aliases. Proteção local exige lista vazia; intenção de permitir exige ações explícitas. Identidades fundamentais exatas não podem ser desprotegidas pelo editor. Aliases e contratos continuam sujeitos à proteção independente na fronteira guarded, não são verificados pelo editor. Reutiliza armazenamento privado de escritor único; concorrência e confiança permanecem pendentes. Nenhuma operação de serviço.
+
+## 12E2-E
+Editor Qt reutiliza policy_edit e compara política carregada com a atual antes de salvar, sob hipótese de escritor único. Não é compare-and-swap atômico entre processos; concorrência permanece pendente. Sem autorização operacional.

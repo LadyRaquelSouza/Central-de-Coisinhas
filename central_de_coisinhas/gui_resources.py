@@ -4,9 +4,11 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QComboBox, QLineEdit, QPushButton,
-    QLabel, QPlainTextEdit,
+    QLabel, QPlainTextEdit, QDialog, QCheckBox, QDialogButtonBox, QMessageBox,
 )
-from .core import Resource, Scope, Action
+from .core import Resource, Scope, Action, Policy
+from .policy_edit import save as save_policy
+from .protection import FUNDAMENTAL
 from .relation_graph import Node
 from .source_coverage import Selection
 from .cli_inspection import query as inspect_query, summary
@@ -27,6 +29,20 @@ class ResourceBackend:
         path = registry_path(self.environment, self.home)
         write_registry(path, read_registry(path).register(resource))
         return "Cadastro criado. Protegido; nenhuma operação autorizada."
+
+    def load_policy(self, resource):
+        Registration(resource)
+        entry = next((e for e in self.registry().entries if e.resource == resource), None)
+        if entry is None:
+            raise ValueError("Resource not registered")
+        return entry.policy
+
+    def update_policy(self, resource, policy, expected):
+        # Detect stale drafts within the existing single-writer assumption.
+        if self.load_policy(resource) != expected:
+            raise ValueError("Policy changed; reload")
+        save_policy(registry_path(self.environment, self.home), resource, policy)
+        return "Política local salva. Nenhuma operação autorizada."
 
     def observe(self, resource):
         Registration(resource)
@@ -78,6 +94,63 @@ def describe_assessment(result):
     return "\n".join(lines)
 
 
+class PolicyDialog(QDialog):
+    def __init__(self, resource, current, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Editar política local")
+        self.fundamental = any(rule.resource == resource for rule in FUNDAMENTAL)
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel(f"{resource.adapter} | {resource.scope.value} | {resource.identifier}"))
+        note = QLabel("Permissões desejadas não autorizam execução nem anulam proteções obrigatórias.")
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        self.protect = QCheckBox("Manter recurso protegido")
+        self.protect.setChecked(current.protected or self.fundamental)
+        self.protect.setEnabled(not self.fundamental)
+        layout.addWidget(self.protect)
+        labels = {Action.START: "Iniciar", Action.STOP: "Encerrar",
+                  Action.RESTART: "Reiniciar", Action.ENABLE: "Habilitar inicialização",
+                  Action.DISABLE: "Desabilitar inicialização"}
+        self.actions = {}
+        for action, label in labels.items():
+            if resource.adapter == "xdg" and action not in (Action.ENABLE, Action.DISABLE):
+                continue
+            check = QCheckBox(label)
+            check.setChecked(action in current.allowed and not self.protect.isChecked())
+            self.actions[action] = check
+            layout.addWidget(check)
+            check.toggled.connect(self.refresh)
+        self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
+                                        QDialogButtonBox.StandardButton.Cancel)
+        self.buttons.accepted.connect(self.confirm)
+        self.buttons.rejected.connect(self.reject)
+        layout.addWidget(self.buttons)
+        self.protect.toggled.connect(self.refresh)
+        self.refresh()
+
+    def refresh(self):
+        protected = self.protect.isChecked()
+        for check in self.actions.values():
+            check.setEnabled(not protected)
+        self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(
+            protected or any(check.isChecked() for check in self.actions.values()))
+
+    def policy(self):
+        if self.protect.isChecked():
+            return Policy()
+        allowed = frozenset(action for action, check in self.actions.items() if check.isChecked())
+        if not allowed or self.fundamental:
+            raise ValueError("Invalid policy")
+        return Policy(allowed, False)
+
+    def confirm(self):
+        if QMessageBox.question(self, "Confirmar política",
+                "Salvar somente a configuração local? Nenhum serviço será alterado.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes:
+            self.accept()
+
+
 class ResourcePage(QWidget):
     def __init__(self, tasks, backend=None):
         super().__init__()
@@ -114,6 +187,8 @@ class ResourcePage(QWidget):
         self.stop_button.setToolTip("Indisponível: executor protegido ainda não validado.")
         assessment.addWidget(self.assess_button)
         assessment.addWidget(self.stop_button)
+        self.policy_button = QPushButton("Editar política")
+        assessment.addWidget(self.policy_button)
         layout.addLayout(assessment)
         self.status = QLabel("Consultas somente sob demanda. Sem alterações de serviços.")
         self.status.setWordWrap(True)
@@ -127,6 +202,7 @@ class ResourcePage(QWidget):
         self.list_button.clicked.connect(self.list_registry)
         self.xdg_button.clicked.connect(self.list_xdg)
         self.assess_button.clicked.connect(self.assess_stop)
+        self.policy_button.clicked.connect(self.edit_policy)
         self.identifier.textChanged.connect(self.invalidate_assessment)
         self.scope.currentIndexChanged.connect(self.invalidate_assessment)
         self.adapter.currentIndexChanged.connect(self.invalidate_assessment)
@@ -144,9 +220,12 @@ class ResourcePage(QWidget):
 
     def set_busy(self, busy):
         for widget in (self.adapter, self.identifier, self.query_button, self.register_button,
-                       self.list_button, self.xdg_button):
+                       self.list_button, self.xdg_button, self.policy_button):
             widget.setEnabled(not busy)
         self.update_scope()
+        if not busy and getattr(self, "pending_policy", None) is not None:
+            from PySide6.QtCore import QTimer
+            QTimer.singleShot(0, self.open_pending_policy)
 
     def selected(self):
         resource = Resource(self.adapter.currentData(), Scope(self.scope.currentData()), self.identifier.text().strip())
@@ -173,6 +252,7 @@ class ResourcePage(QWidget):
         self.launch(lambda: self.backend.observe(resource))
 
     def invalidate_assessment(self):
+        self.pending_policy = None
         self.stop_button.setEnabled(False)
         self.output.clear()
         self.status.setText("Seleção alterada; avaliação anterior invalidada.")
@@ -202,6 +282,59 @@ class ResourcePage(QWidget):
 
         if not self.tasks.submit(lambda: self.backend.assess_stop(resource), deliver):
             self.status.setText("Outra consulta está em andamento.")
+
+    def edit_policy(self):
+        if self.tasks.busy:
+            return
+        try:
+            resource = self.selected()
+        except ValueError:
+            self.show_result(None, "Identificador ou escopo inválido.")
+            return
+        self.output.clear()
+        self.status.setText("Carregando política…")
+
+        def loaded(value, error):
+            if error:
+                self.show_result(None, error)
+                return
+            try:
+                if self.selected() != resource or not isinstance(value, Policy):
+                    self.invalidate_assessment()
+                    return
+            except ValueError:
+                self.invalidate_assessment()
+                return
+            # TaskController finishes after delivering its result. Defer the
+            # modal editor until the shared task slot is free.
+            self.pending_policy = (resource, value)
+
+        self.pending_policy = None
+        self.tasks.submit(lambda: self.backend.load_policy(resource), loaded)
+
+    def open_pending_policy(self):
+        pending = getattr(self, "pending_policy", None)
+        if pending is None or self.tasks.busy:
+            return
+        self.pending_policy = None
+        resource, current = pending
+        try:
+            if self.selected() != resource:
+                self.invalidate_assessment()
+                return
+        except ValueError:
+            self.invalidate_assessment()
+            return
+        dialog = PolicyDialog(resource, current, self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            self.status.setText("Edição cancelada.")
+            return
+        try:
+            policy = dialog.policy()
+        except ValueError:
+            self.show_result(None, "Política inválida.")
+            return
+        self.launch(lambda: self.backend.update_policy(resource, policy, current))
 
     def register(self):
         try:
