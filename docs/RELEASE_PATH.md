@@ -23,3 +23,6 @@ A ordem pode intercalar trilhas independentes; não iniciar executor enquanto bl
 
 ## Próxima ação
 Após revisão deste PR documental, retomar 12F6-D: orquestração local de consultas somente leitura. Manter matriz OPERATIONAL_BLOCKERS como fonte de critérios de segurança; atualizar estimativas após cada bloco, não a cada commit.
+
+## Revisão Marco I (12F6-F)
+CLI e GUI compartilham investigação explícita, resumo descritivo e restrições fundamentais positivas; GUI invalida resultado de seleção divergente. Encerramento continua desabilitado. O bloco de implementação está submetido a revisão final automatizada, não certificado em Linux real. Próxima trilha: 12D/E, revisão de fontes Garuda e modelo positivo de criticidade por recurso/ação, antes de confiança 12J e validação pré-executor. Estimativa restante por blocos da tabela, excluindo o primeiro: 27–52 PRs (referência intermediária ~40), sujeita a revisão. Não inferir percentual real por número de PRs.

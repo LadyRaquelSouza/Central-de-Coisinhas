@@ -7,6 +7,10 @@ from .source_coverage import Selection
 from .dbus_context import Scope as BusScope
 from .local_inspection import inspect
 from .state_collector import arguments
+from .criticality import classify_systemd
+from .core import Resource
+from .registry import Registration
+from dataclasses import replace
 
 
 def query(target, action, selection, *, discover=discover_units,
@@ -25,7 +29,18 @@ def query(target, action, selection, *, discover=discover_units,
     graph = consolidate(inventory, report)
     identity = next((o for o in report.observations
                      if o.scope is target.scope and o.requested == target.name), None)
-    return inspector(graph, target, action, selection, identity_observation=identity)
+    result = inspector(graph, target, action, selection, identity_observation=identity)
+    # Surface positive fundamental restrictions in both interfaces, without
+    # claiming that a descriptive inspection is an operational plan.
+    resource = Resource("systemd", target.scope, target.name)
+    try:
+        Registration(resource)
+    except ValueError:
+        return replace(result, issues=tuple(dict.fromkeys(
+            (*result.issues, "inspection-target-not-supported-for-operation"))))
+    classification = classify_systemd(resource, identity)
+    return replace(result, issues=tuple(dict.fromkeys(
+        (*result.issues, *classification.reasons, "executor-not-available"))))
 
 
 def summary(result):
@@ -48,6 +63,7 @@ def summary(result):
                   for r in result.impact.contextual_units],
         "issues": list(result.issues),
         "limitations": ["partial observations", "no authorization", "local output only"],
+        "operation_status": "blocked",
     }
 
 
