@@ -10,6 +10,8 @@ from . import tcp_correlation, unix_diag_correlation, dbus_processes
 from . import cgroup_context, cgroup_units, communication_context, communication_impact
 from .declared_consumers import derive
 from .state_collector import arguments
+from .identity_binding import Binding, review as review_binding
+from .relations import UnitRelations
 
 # Soft batch budget checked between sources and by injected collector clocks.
 # Not a hard timeout for procfs reads or subprocess cleanup.
@@ -24,6 +26,7 @@ class Inspection:
     context: communication_context.Context
     impact: communication_impact.Review
     issues: tuple[str, ...]
+    binding: Binding | None = None
 
     @property
     def safe_for_mutation(self):
@@ -39,7 +42,8 @@ def inspect(graph: Graph, target: Node, action: Action, selection: Selection, *,
             unix_reader=unix_diag_correlation.inspect,
             bus_reader=dbus_processes.collect,
             membership_reader=cgroup_context.collect,
-            unit_reader=cgroup_units.collect) -> Inspection:
+            unit_reader=cgroup_units.collect,
+            identity_observation: UnitRelations | None = None) -> Inspection:
     """Collect only selected PIDs, unit identities and bus names.
 
     Sequential observations are not atomic. No automatic expansion to PIDs
@@ -54,6 +58,7 @@ def inspect(graph: Graph, target: Node, action: Action, selection: Selection, *,
         raise ValueError("Unit selection must be uniquely observed")
     for node in selection.units:
         arguments(node)
+    binding = review_binding(graph, target, identity_observation)
     declared = derive(graph, baseline.target)
     started = clock()
     if type(started) is not int or started < 0:
@@ -109,7 +114,8 @@ def inspect(graph: Graph, target: Node, action: Action, selection: Selection, *,
                                            processes=processes, units=units,
                                            declared=declared, selection=selection)
     impact = communication_impact.review(graph, target, action, finished, context)
+    issues.extend(binding.issues)
     issues.extend(context.issues)
     issues.extend(impact.issues)
     return Inspection(selection, started, finished, context, impact,
-                      tuple(dict.fromkeys(issues)))
+                      tuple(dict.fromkeys(issues)), binding)
