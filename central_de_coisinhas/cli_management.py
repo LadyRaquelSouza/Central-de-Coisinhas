@@ -93,7 +93,7 @@ def handle(args, environment, home, emit):
         return 0
     document = store.load(args.name)
     # No current operational evidence is collected here yet. Never assert completeness.
-    plan = (plan_guarded_restoration(document, ()) if kind == "snapshot"
-            else plan_guarded_profile(document, ()))
+    plan = (plan_guarded_restoration(document, (), registry=registry) if kind == "snapshot"
+            else plan_guarded_profile(document, (), registry=registry))
     emit(asdict(plan))
     return 0 if plan.permitted else 1
