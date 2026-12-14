@@ -7,6 +7,7 @@ from .dbus_context import Scope, valid_name, DRIVER
 from .process_identity import validate_pid, MAX_SELECTION
 from . import tcp_correlation, unix_diag_correlation, dbus_processes, cgroup_units
 from .cgroup_context import MembershipBatch
+from .declared_consumers import DeclaredConsumers
 
 
 class Source(str, Enum):
@@ -16,6 +17,7 @@ class Source(str, Enum):
     MEMBERSHIP = "membership"
     UNITS = "units"
     DECLARED = "declared"
+    APPLICATION = "application"
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,14 @@ def review(selection: Selection | None, *, tcp=None, unix=None, bus=None,
     """
     if selection is not None and not isinstance(selection, Selection):
         raise ValueError("Invalid coverage selection")
+    for value, cls in ((tcp, tcp_correlation.Correlation),
+                       (unix, unix_diag_correlation.Correlation),
+                       (bus, dbus_processes.Collection),
+                       (processes, MembershipBatch),
+                       (units, cgroup_units.UnitCgroupBatch),
+                       (declared, DeclaredConsumers)):
+        if value is not None and not isinstance(value, cls):
+            raise ValueError("Invalid coverage source")
     entries = []
 
     def add(source, report, selected, failures, records, unavailable=False):
@@ -127,4 +137,5 @@ def review(selection: Selection | None, *, tcp=None, unix=None, bus=None,
     add(Source.UNITS, units, None if nodes is None else len(nodes), 0,
         len(units.observations) if units else 0)
     add(Source.DECLARED, declared, None, 0, len(declared.links) if declared else 0)
+    add(Source.APPLICATION, None, 0, 0, 0)
     return Report(tuple(entries))
