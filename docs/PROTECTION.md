@@ -49,3 +49,6 @@ Todos os caminhos guarded recebem ambiente e composição opcionais; ausência g
 
 ## 12E2-A: criticidade por ação
  action_criticality.review separa PROTECTED, UNKNOWN e CANDIDATE para recurso/ação exatos. Claim é referência declarativa não autenticada; candidato exige identidade estrutural consistente e não equivale a NONESSENTIAL. Proteções fundamentais e contratuais prevalecem, inclusive aliases observados. Nenhuma integração autorizadora, executor ou alteração de política. Dez testes sintéticos. Próximo: critérios positivos verificáveis e política local, sem liberar operações.
+
+## 12E2-B: critérios positivos independentes
+ action_criteria.review avalia cadastro exato, política local, capacidade declarada, estados conhecidos, identidade estrutural, alegação específica e proteção positiva. Permissões não se transferem por aliases; proteção explícita de alias observado restringe. Autenticação e revalidação permanecem sempre insatisfeitas, sem autorização ou alteração de políticas. Onze testes sintéticos. Próximo: integração diagnóstica à fronteira guarded e edição segura de política em incrementos separados.
