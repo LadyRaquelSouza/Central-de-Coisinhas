@@ -206,3 +206,70 @@ class QtSmokeTests(unittest.TestCase):
             self.assertEqual(page.lines.maximum(), 200)
         finally:
             window.close()
+
+    def test_stop_assessment_workflow(self):
+        from PySide6.QtCore import QThread
+        from PySide6.QtTest import QTest
+        from central_de_coisinhas.core import Resource, Scope
+        window = gui.create_window()
+        page = window.resource_page
+        calls = []
+        def assess(resource):
+            calls.append((resource, QThread.currentThread() != self.app.thread()))
+            return "Encerramento bloqueado: teste"
+        page.backend.assess_stop = assess
+        try:
+            self.assertFalse(page.stop_button.isEnabled())
+            page.identifier.setText("example.service")
+            self.assertEqual(calls, [])
+            page.assess_button.click()
+            for _ in range(200):
+                if not window.tasks.busy:
+                    break
+                QTest.qWait(10)
+            self.assertFalse(window.tasks.busy)
+            self.assertEqual(calls, [(Resource("systemd", Scope.USER, "example.service"), True)])
+            self.assertIn("bloqueado", page.output.toPlainText())
+            self.assertFalse(page.stop_button.isEnabled())
+            page.identifier.setText("other.service")
+            self.assertEqual(page.output.toPlainText(), "")
+            self.assertFalse(page.stop_button.isEnabled())
+            page.adapter.setCurrentIndex(1)
+            self.assertFalse(page.assess_button.isEnabled())
+            self.assertFalse(page.stop_button.isEnabled())
+        finally:
+            if window.tasks.busy:
+                window.tasks.task.wait()
+                self.app.processEvents()
+            window.close()
+
+    def test_stop_assessment_backend(self):
+        from central_de_coisinhas.gui_resources import ResourceBackend
+        from central_de_coisinhas.core import Resource, Scope, Action
+        from central_de_coisinhas.relation_graph import Node
+        from central_de_coisinhas.source_coverage import Selection
+        resource = Resource("systemd", Scope.USER, "example.service")
+        target = Node(Scope.USER, "example.service")
+        report = {"identity_consistent": True, "target": {"scope": "user", "name": "example.service"},
+                  "coverage": [{"source": "tcp", "status": "not-inspected"}],
+                  "units": [], "issues": ["synthetic-gap"], "safe_for_mutation": True}
+        with patch("central_de_coisinhas.gui_resources.inspect_query") as query:
+            with patch("central_de_coisinhas.gui_resources.summary", return_value=report):
+                result = ResourceBackend().assess_stop(resource)
+        query.assert_called_once_with(target, Action.STOP, Selection(units=(target,)))
+        self.assertIn("Encerramento bloqueado", result)
+        self.assertIn("não investigado", result)
+        self.assertIn("não comprova ausência de risco", result)
+        self.assertIn("synthetic-gap", result)
+
+    def test_stop_assessment_invalid_selection(self):
+        window = gui.create_window()
+        try:
+            page = window.resource_page
+            page.backend.assess_stop = lambda *a: self.fail("Unexpected query")
+            page.assess_stop()
+            self.assertFalse(window.tasks.busy)
+            self.assertFalse(page.stop_button.isEnabled())
+            self.assertIn("válida", page.status.text())
+        finally:
+            window.close()
