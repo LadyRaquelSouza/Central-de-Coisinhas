@@ -10,6 +10,8 @@ from .observed_protection import evaluate_observed
 from .context_review import review_context
 from .contract_layers import Composition
 from .environment import Environment
+from .communication_impact import Review as CommunicationReview
+from .relation_graph import Node
 from datetime import datetime, timezone
 
 
@@ -26,20 +28,41 @@ def _context_reasons(environment, composition):
 
 
 
+def _dynamic_reasons(resource, action, report):
+    # Caller-supplied reports are descriptive, not authenticated credentials.
+    if report is None:
+        return ("dynamic-review-unavailable",)
+    if not isinstance(report, CommunicationReview):
+        raise ValueError("Invalid dynamic review")
+    if (resource.adapter != "systemd"
+            or report.impact.target != Node(resource.scope, resource.identifier)
+            or report.impact.action is not action):
+        return ("dynamic-review-target-or-action-mismatch",)
+    reasons = ["dynamic-review-untrusted", "dynamic-review-coverage-incomplete"]
+    if report.communication is None:
+        reasons.append("dynamic-review-communication-unavailable")
+    if report.impact.affected:
+        reasons.append("dynamic-review-potential-graph-impact")
+    if any(row.tcp_association or row.unix_association for row in report.contextual_units):
+        reasons.append("dynamic-review-peer-associations")
+    return tuple(reasons)
+
+
 def plan_guarded_action(observation: Observation, action: Action, *,
-                        identity_observation=None, composition=None, environment=None) -> Plan:
+                        identity_observation=None, composition=None, environment=None,
+                        dynamic_review=None) -> Plan:
     if not isinstance(observation, Observation) or not isinstance(action, Action):
         raise ValueError("Invalid planning input")
     resource = observation.resource
     veto = evaluate_observed(resource, action, identity_observation, composition)
     # Explicit independent barrier: never convert a non-veto to authorization.
-    reasons = tuple(dict.fromkeys((*veto.reasons, *_context_reasons(environment, composition), "executor-not-available")))
+    reasons = tuple(dict.fromkeys((*veto.reasons, *_context_reasons(environment, composition), *_dynamic_reasons(resource, action, dynamic_review), "executor-not-available")))
     return Plan(resource, action, observation, False, False,
                 resource.scope is Scope.SYSTEM, "; ".join(reasons))
 
 
 def plan_guarded_group(targets, action, observations, *, composition=None,
-                       identity_observations=None, environment=None) -> GroupPlan:
+                       identity_observations=None, environment=None, dynamic_reviews=None) -> GroupPlan:
     if not isinstance(action, Action) or not isinstance(targets, tuple) or not targets:
         raise ValueError("Invalid group input")
     if any(not isinstance(r, Resource) for r in targets) or len(set(targets)) != len(targets):
@@ -53,7 +76,8 @@ def plan_guarded_group(targets, action, observations, *, composition=None,
             continue
         plan = plan_guarded_action(observation, action,
                                    identity_observation=(identity_observations or {}).get(resource),
-                                   composition=composition, environment=environment)
+                                   composition=composition, environment=environment,
+                                   dynamic_review=(dynamic_reviews or {}).get((resource, action)))
         reasons.append(resource.identifier + ": " + plan.reason)
     reasons.append("executor-not-available")
     return GroupPlan(False, (), "; ".join(dict.fromkeys(reasons)))
@@ -69,7 +93,8 @@ def _index(observations):
 
 
 def plan_guarded_profile(profile: Profile, observations: tuple[Observation, ...], *,
-                         composition=None, identity_observations=None, environment=None) -> ProfilePlan:
+                         composition=None, identity_observations=None, environment=None,
+                         dynamic_reviews=None) -> ProfilePlan:
     if not isinstance(profile, Profile):
         raise ValueError("Invalid profile")
     observed = _index(observations)
@@ -89,7 +114,8 @@ def plan_guarded_profile(profile: Profile, observations: tuple[Observation, ...]
             action = yes if wanted in (Runtime.ACTIVE, Startup.ENABLED) else no
             result = plan_guarded_group((desired.resource,), action, observations,
                                         composition=composition,
-                                        identity_observations=identity_observations, environment=environment)
+                                        identity_observations=identity_observations, environment=environment,
+                                        dynamic_reviews=dynamic_reviews)
             reasons.append(result.reason)
     reasons.append("executor-not-available")
     return ProfilePlan(False, (), "; ".join(dict.fromkeys(reasons)))
