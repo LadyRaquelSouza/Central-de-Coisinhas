@@ -50,3 +50,6 @@ B04: vínculo estrutural entre identidade solicitada e canônica submetido a rev
 
 ## Atualização 12F6-E2
 B04/B07: diagnósticos de inspeção integrados aos caminhos guarded, sem autenticação, revalidação operacional ou liberação. Próximo: interface explícita somente leitura. Validação real pendente.
+
+## Atualização 12F6-E3
+B07: comando CLI inspect submetido a revisão; relatório local resumido, seleção explícita e sem autorização. GUI e ensaios reais pendentes.
