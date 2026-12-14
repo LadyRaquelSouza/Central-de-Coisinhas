@@ -21,7 +21,7 @@ R = Candidate(J, 123, 4, DiagRow(20, 1, 1, (3, 4), 10), 2, 6)
 GRAPH = Graph(tuple(sorted((A, B, C))), ((ALIAS, A),),
               (Edge(C, "Requires", A),), tuple(sorted((A, B, C))), ())
 BASE = Context(None, PeerReview((PeerPair(L, R),), ()), None,
-               Correlation((Match(I, A, True), Match(J, B, False)), ()),
+               Correlation((Match(I, A, True, (1, 3), (4, 6)), Match(J, B, False, (1, 3), (4, 6))), ()),
                None, 6, ("source-gap",))
 
 
@@ -59,12 +59,12 @@ class CommunicationImpactTests(unittest.TestCase):
 
     def test_same_side_alternative_not_remote(self):
         context = replace(BASE, cgroups=Correlation(
-            (Match(I, A, True), Match(I, C, False), Match(J, B, True)), ()))
+            (Match(I, A, True, (1, 3), (4, 6)), Match(I, C, False, (1, 3), (4, 6)), Match(J, B, True, (1, 3), (4, 6))), ()))
         rows = {r.node: r for r in self.run_review(context).contextual_units}
         self.assertFalse(rows[C].unix_association)
 
     def test_unknown_peer(self):
-        context = replace(BASE, cgroups=Correlation((Match(I, A, True),), ()))
+        context = replace(BASE, cgroups=Correlation((Match(I, A, True, (1, 3), (4, 6)),), ()))
         result = self.run_review(context)
         self.assertEqual(len(result.communication.unix), 1)
         self.assertNotIn(B, {r.node for r in result.contextual_units})
