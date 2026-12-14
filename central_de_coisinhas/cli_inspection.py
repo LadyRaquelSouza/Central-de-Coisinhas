@@ -9,7 +9,9 @@ from .local_inspection import inspect
 from .state_collector import arguments
 from .criticality import classify_systemd
 from .core import Resource
-from .registry import Registration
+from .registry import Registration, Registry, read_registry, registry_path
+import os
+from pathlib import Path
 from dataclasses import replace
 
 
@@ -43,12 +45,41 @@ def query(target, action, selection, *, discover=discover_units,
         (*result.issues, *classification.reasons, "executor-not-available"))))
 
 
-def summary(result):
+def policy_summary(result, registry):
+    """Describe saved intent, never grant permission or infer alias authority."""
+    if not isinstance(registry, Registry):
+        raise ValueError("Invalid registry")
+    binding = result.binding
+    action = result.impact.impact.action
+    if binding is None:
+        return {"status": "identity-unavailable", "locally_allowed": False}
+    requested = Resource("systemd", binding.requested.scope, binding.requested.name)
+    entry = next((e for e in registry.entries if e.resource == requested), None)
+    aliases = {(n.scope, n.name) for n in binding.names}
+    protected_alias = any(e.resource.adapter == "systemd" and e.resource != requested
+                          and (e.resource.scope, e.resource.identifier) in aliases
+                          and e.policy.protected for e in registry.entries)
+    if entry is None:
+        status = "not-registered"
+    elif entry.policy.protected:
+        status = "protected"
+    elif protected_alias:
+        status = "alias-protected"
+    elif action not in entry.policy.allowed:
+        status = "action-not-allowed"
+    elif not binding.consistent:
+        status = "identity-inconsistent"
+    else:
+        status = "local-intent-only"
+    return {"status": status, "locally_allowed": status == "local-intent-only"}
+
+
+def summary(result, registry=None):
     """Local summary, excluding addresses, socket cookies and process identities."""
     binding = result.binding
     def node(n):
         return {"scope": n.scope.value, "name": n.name}
-    return {
+    output = {
         "safe_for_mutation": False,
         "target": node(result.impact.impact.target),
         "requested": node(binding.requested) if binding else None,
@@ -65,6 +96,9 @@ def summary(result):
         "limitations": ["partial observations", "no authorization", "local output only"],
         "operation_status": "blocked",
     }
+    if registry is not None:
+        output["local_policy"] = policy_summary(result, registry)
+    return output
 
 
 def add_command(commands):
@@ -79,7 +113,7 @@ def add_command(commands):
     command.add_argument("--bus-name", action="append", default=[])
 
 
-def handle_inspection(args, emit, *, reader=query):
+def handle_inspection(args, emit, *, reader=query, registry_reader=None):
     target = Node(Scope(args.scope), args.identifier)
     units = []
     for raw in args.unit:
@@ -91,6 +125,8 @@ def handle_inspection(args, emit, *, reader=query):
                           BusScope(args.bus_scope) if args.bus_scope else None,
                           tuple(args.bus_name))
     result = reader(target, Action(args.action), selection)
-    emit(summary(result))
+    registry = (registry_reader() if registry_reader is not None else
+                read_registry(registry_path(os.environ, Path.home())))
+    emit(summary(result, registry))
     # Success means a descriptive report was produced, not that operation is safe.
     return 0
