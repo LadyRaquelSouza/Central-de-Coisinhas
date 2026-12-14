@@ -35,3 +35,6 @@ Cada entrega exige PR, testes aplicáveis e nova avaliação dos bloqueadores. N
 ## Critério atual
 
 A única conclusão operacional suportada é manter todas as mutações bloqueadas. Nenhuma ação administrativa, alteração de serviços ou coleta real foi realizada nesta auditoria.
+
+## Atualização 12F6-B
+B05: implementação submetida a revisão; intervalos preservados e validados na projeção. Ainda não há autenticação de relógio/domínio, nem validação real. B05 não constitui certificação operacional.

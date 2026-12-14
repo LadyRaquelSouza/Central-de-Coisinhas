@@ -19,7 +19,7 @@ J = Consumer(43, 101)
 L = Candidate(I, 123, 3, DiagRow(10, 1, 1, (1, 2), 20), 1, 5)
 R = Candidate(J, 123, 4, DiagRow(20, 1, 1, (3, 4), 10), 2, 6)
 BASE = Context(None, PeerReview((PeerPair(L, R),), ()), None,
-               Correlation((Match(I, A, True), Match(J, B, False)), ()),
+               Correlation((Match(I, A, True, (1, 3), (4, 6)), Match(J, B, False, (1, 3), (4, 6))), ()),
                None, 6, ("source-gap",))
 
 
@@ -43,20 +43,20 @@ class TargetContextTests(unittest.TestCase):
 
     def test_ambiguity(self):
         context = replace(BASE, cgroups=Correlation(
-            (Match(I, A, True), Match(I, C, False), Match(J, B, True)), ()))
+            (Match(I, A, True, (1, 3), (4, 6)), Match(I, C, False, (1, 3), (4, 6)), Match(J, B, True, (1, 3), (4, 6))), ()))
         result = project(context, A, 6)
         self.assertEqual(set(result.unix[0].left_units), {A, C})
         self.assertIn("target-context-attribution-ambiguous", result.issues)
 
     def test_unknown_peer(self):
-        context = replace(BASE, cgroups=Correlation((Match(I, A, True),), ()))
+        context = replace(BASE, cgroups=Correlation((Match(I, A, True, (1, 3), (4, 6)),), ()))
         result = project(context, A, 6)
         self.assertEqual(result.unix[0].right_units, ())
         self.assertIn("target-context-peer-unit-unresolved", result.issues)
 
     def test_pid_reuse(self):
         context = replace(BASE, cgroups=Correlation(
-            (Match(Consumer(42, 999), A, True),), ()))
+            (Match(Consumer(42, 999), A, True, (1, 3), (4, 6)),), ()))
         self.assertEqual(project(context, A, 6).unix, ())
 
     def test_reference(self):
@@ -86,6 +86,23 @@ class TargetContextTests(unittest.TestCase):
         result = project(BASE, A, 6)
         self.assertIn("source-gap", result.issues)
         self.assertIn("target-context-direction-unverified", result.issues)
+
+    def test_missing_intervals_excluded(self):
+        context = replace(BASE, cgroups=Correlation((Match(I, A, True),), ()))
+        result = project(context, A, 6)
+        self.assertEqual(result.identities, ())
+        self.assertIn("target-context-membership-time-unverified", result.issues)
+
+    def test_future_membership_excluded(self):
+        context = replace(BASE, cgroups=Correlation(
+            (Match(I, A, True, (1, 7), (4, 6)),), ()))
+        self.assertEqual(project(context, A, 6).identities, ())
+
+    def test_invalid_interval(self):
+        context = replace(BASE, cgroups=Correlation(
+            (Match(I, A, True, (3, 1), (4, 6)),), ()))
+        with self.assertRaises(ValueError):
+            project(context, A, 6)
 
     def test_invalid_target(self):
         with self.assertRaises(ValueError):

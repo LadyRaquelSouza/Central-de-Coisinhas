@@ -50,8 +50,6 @@ def review(bus: Collection, processes: MembershipBatch,
                    "dbus-unit-coverage-incomplete"))
     if bus.bus_id is None:
         issues.append("dbus-unit-bus-unavailable")
-    by_identity = {p.identity: p for p in processes.observations}
-    by_node = {u.node: u for u in units.observations}
     names = set()
     owners = {}
     conflicting = set()
@@ -81,13 +79,11 @@ def review(bus: Collection, processes: MembershipBatch,
         if len(found) > 1:
             issues.append("dbus-unit-multiple-candidates")
         for m in found:
-            p, u = by_identity[m.identity], by_node[m.node]
             # Retain original intervals, never manufacture a shared sample.
             matches.append(Match(bus.scope, bus.bus_id, c.name, c.unique_name,
                                  c.identity, m.node, m.exact,
                                  (c.started_ns, c.finished_ns),
-                                 (p.started_ns, p.finished_ns),
-                                 (u.started_ns, u.finished_ns)))
+                                 m.membership_interval, m.unit_interval))
     if not matches:
         issues.append("dbus-unit-no-matches-not-proof-of-absence")
     return Review(tuple(matches), tuple(dict.fromkeys(issues)))
