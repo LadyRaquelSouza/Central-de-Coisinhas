@@ -55,3 +55,6 @@ Antes do lançamento, distinguir serviço oneshot de consumidor persistente, sem
 
 ## Central Focus (expansão futura)
 Proposta reformulada em [FOCUS.md](FOCUS.md): gerenciador residente abandonado; geração futura de sessões independentes, fora dos requisitos 1.0. Experimentos suspensos. Caminho crítico e estimativa indicativa em [RELEASE_PATH.md](RELEASE_PATH.md).
+
+## Atualização 12F6-E4
+Após aprovação, revisar integração do Marco I (12F6-F). GUI Recursos oferece avaliação de encerramento de unidade e botão de encerramento permanentemente desabilitado até executor protegido. Requisito futuro de avaliação e encerramento condicionado registrado em GUI_DESIGN.md; processos individuais exigem política própria.
