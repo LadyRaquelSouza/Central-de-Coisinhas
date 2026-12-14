@@ -62,3 +62,6 @@ B07: implementação inicial CLI/GUI revisada, motivos fundamentais positivos co
 
 ## Atualização 12E2-A
 B02: modelo de alegações por ação, apenas candidato descritivo; NONESSENTIAL ainda não produzido. B01: revisão documental das lacunas existentes, sem nova verificação upstream. B03 e validação real pendentes.
+
+## Atualização 12E2-B
+B02: critérios estruturais independentes de cadastro, política, capacidade, estados, identidade e alegação específica. Autenticação e revalidação permanecem explicitamente insatisfeitas. Integração guarded, edição de política e validação real pendentes.
