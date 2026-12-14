@@ -35,6 +35,8 @@ class Match:
     identity: Consumer
     node: Node
     exact: bool
+    membership_interval: tuple[int, int] | None = None
+    unit_interval: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -104,6 +106,24 @@ def collect(graph: Graph, selected: tuple[Node, ...], runner=bounded_query,
     return UnitCgroupBatch(tuple(observations), tuple(dict.fromkeys(issues)))
 
 
+def intervals_recent(intervals, now_ns):
+    """Validate original intervals, never substitute the review timestamp."""
+    if type(now_ns) is not int or now_ns < 0:
+        raise ValueError("Invalid reference time")
+    valid = True
+    for interval in intervals:
+        if interval is None:
+            valid = False
+            continue
+        if (not isinstance(interval, tuple) or len(interval) != 2
+                or any(type(v) is not int for v in interval)
+                or not 0 <= interval[0] <= interval[1]):
+            raise ValueError("Invalid observation interval")
+        if interval[1] > now_ns or now_ns-interval[0] > MAX_AGE_NS:
+            valid = False
+    return valid
+
+
 def correlate(processes: MembershipBatch, units: UnitCgroupBatch,
               now_ns: int) -> Correlation:
     """Keep all recent path candidates, never choose an owner by depth."""
@@ -146,7 +166,9 @@ def correlate(processes: MembershipBatch, units: UnitCgroupBatch,
             valid_path(process.path)
         if not recent(process):
             continue
-        found = [Match(process.identity, u.node, process.path == u.path)
+        found = [Match(process.identity, u.node, process.path == u.path,
+                       (process.started_ns, process.finished_ns),
+                       (u.started_ns, u.finished_ns))
                  for u in candidates if process.path == u.path
                  or process.path.startswith(u.path+b"/")]
         if len(found) > 1:
