@@ -73,3 +73,6 @@ Critérios independentes integrados aos caminhos guarded, sem autorização. Ap�
 
 ## Atualização 12E2-D
 Edição explícita de política local e CLI submetidas a revisão. Após CI e merge, integrar editor à GUI e leitura efetiva no planejamento em incrementos limitados; pesquisa Garuda, autenticação e validação permanecem bloqueadoras.
+
+## Atualização 12E2-E
+Editor visual de políticas submetido a revisão. Após CI e merge, integrar leitura efetiva do registro ao planejamento/avaliação; depois retomar pesquisa Garuda e confiança. Sem executor.
