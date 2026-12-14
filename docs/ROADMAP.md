@@ -67,3 +67,6 @@ Marco I de implementação aprovado e incorporado (#89); ensaios reais pendentes
 
 ## Atualização 12E2-B
 Critérios independentes de política e evidência submetidos a revisão. Após CI e merge, integrar diagnósticos à fronteira guarded e preparar edição segura de política local; pesquisa Garuda e confiança continuam bloqueadoras. Sem executor.
+
+## Atualização 12E2-C
+Critérios independentes integrados aos caminhos guarded, sem autorização. Após CI e merge, preparar edição segura e explícita de políticas locais, preservando proteções obrigatórias. Pesquisa Garuda, confiança e validação real pendentes.

@@ -52,3 +52,6 @@ Todos os caminhos guarded recebem ambiente e composição opcionais; ausência g
 
 ## 12E2-B: critérios positivos independentes
  action_criteria.review avalia cadastro exato, política local, capacidade declarada, estados conhecidos, identidade estrutural, alegação específica e proteção positiva. Permissões não se transferem por aliases; proteção explícita de alias observado restringe. Autenticação e revalidação permanecem sempre insatisfeitas, sem autorização ou alteração de políticas. Onze testes sintéticos. Próximo: integração diagnóstica à fronteira guarded e edição segura de política em incrementos separados.
+
+## 12E2-C: critérios na fronteira guarded
+Planejamento individual, grupo, perfil e restauração aceitam registro e alegações opcionais, reavaliam critérios a partir de entradas e acrescentam motivos sem remover vetos existentes. Registro ausente não autoriza; alegações não autenticadas não autorizam; recursos não suportados continuam bloqueados. Sem leitura automática de registro, alteração de políticas ou executor. Oito testes sintéticos. Próximo: edição explícita e segura de políticas locais.

@@ -15,6 +15,9 @@ from .relation_graph import Node
 from .local_inspection import Inspection
 from .identity_binding import Binding
 from .criticality import classify_systemd
+from .action_criteria import review as review_criteria
+from .registry import Registry, Registration
+from .action_criticality import Claim
 from datetime import datetime, timezone
 
 
@@ -86,21 +89,40 @@ def _inspection_reasons(resource, action, inspection, identity_observation):
     return tuple(reasons)
 
 
+def _criteria_reasons(observation, action, registry, claims, identity, composition):
+    if registry is not None and not isinstance(registry, Registry):
+        raise ValueError("Invalid registry")
+    if (not isinstance(claims, tuple) or len(claims) > 4096
+            or any(not isinstance(c, Claim) for c in claims)
+            or len({(c.resource, c.action) for c in claims}) != len(claims)):
+        raise ValueError("Invalid claims")
+    # Preserve the previous blocked-plan behavior for unsupported resources.
+    try:
+        Registration(observation.resource)
+    except ValueError:
+        return ("criteria:unsupported-resource",)
+    result = review_criteria(observation, action, registry,
+                             identity_observation=identity,
+                             composition=composition, claims=claims)
+    return result.reasons
+
+
 def plan_guarded_action(observation: Observation, action: Action, *,
                         identity_observation=None, composition=None, environment=None,
-                        dynamic_review=None, inspection=None) -> Plan:
+                        dynamic_review=None, inspection=None, registry=None, claims=()) -> Plan:
     if not isinstance(observation, Observation) or not isinstance(action, Action):
         raise ValueError("Invalid planning input")
     resource = observation.resource
     veto = evaluate_observed(resource, action, identity_observation, composition)
     # Explicit independent barrier: never convert a non-veto to authorization.
-    reasons = tuple(dict.fromkeys((*veto.reasons, *_context_reasons(environment, composition), *_dynamic_reasons(resource, action, dynamic_review), *_inspection_reasons(resource, action, inspection, identity_observation), "executor-not-available")))
+    reasons = tuple(dict.fromkeys((*veto.reasons, *_context_reasons(environment, composition), *_dynamic_reasons(resource, action, dynamic_review), *_inspection_reasons(resource, action, inspection, identity_observation), *_criteria_reasons(observation, action, registry, claims, identity_observation, composition), "executor-not-available")))
     return Plan(resource, action, observation, False, False,
                 resource.scope is Scope.SYSTEM, "; ".join(reasons))
 
 
 def plan_guarded_group(targets, action, observations, *, composition=None,
-                       identity_observations=None, environment=None, dynamic_reviews=None, inspections=None) -> GroupPlan:
+                       identity_observations=None, environment=None, dynamic_reviews=None, inspections=None,
+                       registry=None, claims=()) -> GroupPlan:
     if not isinstance(action, Action) or not isinstance(targets, tuple) or not targets:
         raise ValueError("Invalid group input")
     if any(not isinstance(r, Resource) for r in targets) or len(set(targets)) != len(targets):
@@ -116,7 +138,8 @@ def plan_guarded_group(targets, action, observations, *, composition=None,
                                    identity_observation=(identity_observations or {}).get(resource),
                                    composition=composition, environment=environment,
                                    dynamic_review=(dynamic_reviews or {}).get((resource, action)),
-                                   inspection=(inspections or {}).get((resource, action)))
+                                   inspection=(inspections or {}).get((resource, action)),
+                                   registry=registry, claims=claims)
         reasons.append(resource.identifier + ": " + plan.reason)
     reasons.append("executor-not-available")
     return GroupPlan(False, (), "; ".join(dict.fromkeys(reasons)))
@@ -133,7 +156,8 @@ def _index(observations):
 
 def plan_guarded_profile(profile: Profile, observations: tuple[Observation, ...], *,
                          composition=None, identity_observations=None, environment=None,
-                         dynamic_reviews=None, inspections=None) -> ProfilePlan:
+                         dynamic_reviews=None, inspections=None,
+                         registry=None, claims=()) -> ProfilePlan:
     if not isinstance(profile, Profile):
         raise ValueError("Invalid profile")
     observed = _index(observations)
@@ -154,7 +178,8 @@ def plan_guarded_profile(profile: Profile, observations: tuple[Observation, ...]
             result = plan_guarded_group((desired.resource,), action, observations,
                                         composition=composition,
                                         identity_observations=identity_observations, environment=environment,
-                                        dynamic_reviews=dynamic_reviews, inspections=inspections)
+                                        dynamic_reviews=dynamic_reviews, inspections=inspections,
+                                        registry=registry, claims=claims)
             reasons.append(result.reason)
     reasons.append("executor-not-available")
     return ProfilePlan(False, (), "; ".join(dict.fromkeys(reasons)))
