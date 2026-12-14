@@ -59,3 +59,6 @@ B07: avaliação explícita de STOP na GUI submetida a revisão. Botão de encer
 
 ## Atualização 12F6-F
 B07: implementação inicial CLI/GUI revisada, motivos fundamentais positivos compartilhados e descarte de avaliação divergente. Dois testes de regressão adicionais. B04/B08/B09 permanecem bloqueadores; não há certificação operacional. Retomar B01/B02, depois infraestrutura B03.
+
+## Atualização 12E2-A
+B02: modelo de alegações por ação, apenas candidato descritivo; NONESSENTIAL ainda não produzido. B01: revisão documental das lacunas existentes, sem nova verificação upstream. B03 e validação real pendentes.
