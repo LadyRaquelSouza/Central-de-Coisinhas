@@ -41,3 +41,6 @@ B05: implementação submetida a revisão; intervalos preservados e validados na
 
 ## Atualização 12F6-C
 B06: modelo de cobertura parcial por fonte e seleção submetido a revisão. Contagens brutas, ausência de resultados e seleção não autenticada não certificam completude. Orquestração e validação real pendentes.
+
+## Atualização 12F6-D
+B04/B06: fluxo explícito local submetido a revisão, sem expansão automática, com referência temporal comum e orçamento cooperativo. Autenticação, revalidação operacional, identidade canônica e ensaios reais continuam pendentes.
