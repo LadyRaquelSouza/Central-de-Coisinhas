@@ -288,3 +288,74 @@ class QtSmokeTests(unittest.TestCase):
             self.assertFalse(page.stop_button.isEnabled())
         finally:
             window.close()
+
+    def test_policy_dialog_explicit_actions(self):
+        from PySide6.QtWidgets import QDialogButtonBox, QMessageBox
+        from central_de_coisinhas.gui_resources import PolicyDialog
+        from central_de_coisinhas.core import Resource, Scope, Action, Policy
+        resource = Resource("systemd", Scope.USER, "example.service")
+        dialog = PolicyDialog(resource, Policy())
+        try:
+            self.assertTrue(dialog.protect.isChecked())
+            self.assertFalse(dialog.actions[Action.STOP].isEnabled())
+            dialog.protect.setChecked(False)
+            self.assertFalse(dialog.buttons.button(QDialogButtonBox.StandardButton.Save).isEnabled())
+            dialog.actions[Action.STOP].setChecked(True)
+            self.assertEqual(dialog.policy(), Policy(frozenset((Action.STOP,)), False))
+            with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
+                dialog.confirm()
+                self.assertEqual(dialog.result(), 0)
+            with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
+                dialog.confirm()
+                self.assertEqual(dialog.result(), 1)
+            dialog.protect.setChecked(True)
+            self.assertEqual(dialog.policy(), Policy())
+        finally:
+            dialog.close()
+
+    def test_policy_dialog_restricts_fundamental_and_xdg(self):
+        from central_de_coisinhas.gui_resources import PolicyDialog
+        from central_de_coisinhas.core import Resource, Scope, Action, Policy
+        system = PolicyDialog(Resource("systemd", Scope.SYSTEM, "dbus.service"), Policy())
+        xdg = PolicyDialog(Resource("xdg", Scope.USER, "example.desktop"), Policy())
+        try:
+            self.assertFalse(system.protect.isEnabled())
+            self.assertEqual(system.policy(), Policy())
+            self.assertEqual(set(xdg.actions), {Action.ENABLE, Action.DISABLE})
+        finally:
+            system.close()
+            xdg.close()
+
+    def test_policy_backend_stale_draft(self):
+        import tempfile
+        from pathlib import Path
+        from central_de_coisinhas.gui_resources import ResourceBackend
+        from central_de_coisinhas.core import Resource, Scope, Action, Policy
+        with tempfile.TemporaryDirectory() as tmp:
+            backend = ResourceBackend({}, Path(tmp))
+            resource = Resource("systemd", Scope.USER, "example.service")
+            with self.assertRaises(ValueError):
+                backend.load_policy(resource)
+            backend.register(resource)
+            original = backend.load_policy(resource)
+            changed = Policy(frozenset((Action.STOP,)), False)
+            backend.update_policy(resource, changed, original)
+            with self.assertRaises(ValueError):
+                backend.update_policy(resource, Policy(), original)
+            self.assertEqual(backend.load_policy(resource), changed)
+
+    def test_policy_load_discard_on_selection_change(self):
+        from central_de_coisinhas.core import Policy
+        window = gui.create_window()
+        page = window.resource_page
+        callbacks = []
+        try:
+            page.identifier.setText("example.service")
+            with patch.object(window.tasks, "submit", side_effect=lambda op, cb: callbacks.append(cb) or True):
+                page.edit_policy()
+            page.identifier.setText("other.service")
+            callbacks[0](Policy(), "")
+            self.assertIsNone(page.pending_policy)
+            self.assertFalse(page.stop_button.isEnabled())
+        finally:
+            window.close()
