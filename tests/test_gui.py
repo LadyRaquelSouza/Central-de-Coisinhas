@@ -273,3 +273,18 @@ class QtSmokeTests(unittest.TestCase):
             self.assertIn("válida", page.status.text())
         finally:
             window.close()
+
+    def test_assessment_discards_changed_selection(self):
+        window = gui.create_window()
+        page = window.resource_page
+        callbacks = []
+        try:
+            page.identifier.setText("example.service")
+            with patch.object(window.tasks, "submit", side_effect=lambda op, cb: callbacks.append(cb) or True):
+                page.assess_stop()
+            page.identifier.setText("other.service")
+            callbacks[0]("old assessment", "")
+            self.assertEqual(page.output.toPlainText(), "")
+            self.assertFalse(page.stop_button.isEnabled())
+        finally:
+            window.close()
