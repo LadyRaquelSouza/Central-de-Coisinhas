@@ -46,3 +46,6 @@ Todos os caminhos guarded recebem ambiente e composição opcionais; ausência g
 
 ## 12F6-E2: diagnósticos de inspeção na fronteira
  guarded_planning aceita Inspection opcional por recurso/ação, compara identidade solicitada, canônica, aliases da classificação independente, ação e referência interna. Motivos fixos de divergência, ausência, cobertura e impacto são aditivos; não confia em relatórios do chamador, nem verifica atualidade operacional. Grupo, perfil e restauração encaminham inspeções por chave. Dez testes sintéticos. Sem executor, coleta automática ou autorização. Próximo: consulta explícita CLI, somente leitura.
+
+## 12E2-A: criticidade por ação
+ action_criticality.review separa PROTECTED, UNKNOWN e CANDIDATE para recurso/ação exatos. Claim é referência declarativa não autenticada; candidato exige identidade estrutural consistente e não equivale a NONESSENTIAL. Proteções fundamentais e contratuais prevalecem, inclusive aliases observados. Nenhuma integração autorizadora, executor ou alteração de política. Dez testes sintéticos. Próximo: critérios positivos verificáveis e política local, sem liberar operações.

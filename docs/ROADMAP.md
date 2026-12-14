@@ -61,3 +61,6 @@ Após aprovação, revisar integração do Marco I (12F6-F). GUI Recursos oferec
 
 ## Atualização 12F6-F
 Revisão de integração do Marco I: restrições fundamentais positivas no resumo compartilhado, resultado GUI descartado se seleção divergente. Após CI e merge, retomar 12D/E: pesquisa Garuda versionada e criticidade positiva por recurso/ação, sem autorização. Ver RELEASE_PATH.md e OPERATIONAL_BLOCKERS.md. Validação real permanece pendente.
+
+## Atualização 12E2-A
+Marco I de implementação aprovado e incorporado (#89); ensaios reais pendentes. Modelo de alegações positivas por recurso/ação submetido a revisão. Após CI e merge, detalhar critérios verificáveis e política explícita; trilha 12D de promoção continua aberta. Não iniciar executor.
