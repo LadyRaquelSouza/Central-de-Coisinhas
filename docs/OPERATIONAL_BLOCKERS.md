@@ -71,3 +71,6 @@ B02: critérios integrados como diagnósticos aditivos nos planos individuais e 
 
 ## Atualização 12E2-D
 B02: editor local exato e CLI, sem autorização operacional. Limites de escritor único e proteção por alias/contrato na fronteira permanecem. GUI e leitura efetiva pendentes.
+
+## Atualização 12E2-E
+B02: editor Qt com confirmação, política exata e detecção de rascunho divergente sob escritor único. Leitura efetiva nos caminhos de avaliação e planejamento, concorrência e validação real pendentes.
