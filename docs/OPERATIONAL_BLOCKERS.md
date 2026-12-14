@@ -38,3 +38,6 @@ A única conclusão operacional suportada é manter todas as mutações bloquead
 
 ## Atualização 12F6-B
 B05: implementação submetida a revisão; intervalos preservados e validados na projeção. Ainda não há autenticação de relógio/domínio, nem validação real. B05 não constitui certificação operacional.
+
+## Atualização 12F6-C
+B06: modelo de cobertura parcial por fonte e seleção submetido a revisão. Contagens brutas, ausência de resultados e seleção não autenticada não certificam completude. Orquestração e validação real pendentes.
