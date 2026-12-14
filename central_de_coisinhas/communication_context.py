@@ -4,6 +4,7 @@ from . import tcp_peers, unix_diag_peers, dbus_units, cgroup_units
 from . import tcp_correlation, unix_diag_correlation, dbus_processes
 from .cgroup_context import MembershipBatch
 from .declared_consumers import DeclaredConsumers
+from . import source_coverage
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,7 @@ class Context:
     declared: DeclaredConsumers | None
     reviewed_ns: int
     issues: tuple[str, ...]
+    coverage: source_coverage.Report | None = None
 
     @property
     def safe_for_mutation(self):
@@ -26,7 +28,8 @@ def review(now_ns: int, *, tcp: tcp_correlation.Correlation | None = None,
            bus: dbus_processes.Collection | None = None,
            processes: MembershipBatch | None = None,
            units: cgroup_units.UnitCgroupBatch | None = None,
-           declared: DeclaredConsumers | None = None) -> Context:
+           declared: DeclaredConsumers | None = None,
+           selection: source_coverage.Selection | None = None) -> Context:
     """Re-review source observations at one reference time; retain typed results.
 
     No inference across sources, no new evidence timestamps, no direction
@@ -43,6 +46,8 @@ def review(now_ns: int, *, tcp: tcp_correlation.Correlation | None = None,
                        (declared, DeclaredConsumers)):
         if value is not None and not isinstance(value, cls):
             raise ValueError("Invalid evidence source")
+    coverage = source_coverage.review(selection, tcp=tcp, unix=unix, bus=bus,
+                                      processes=processes, units=units, declared=declared)
     issues = ["communication-context-coverage-incomplete",
               "communication-context-domain-unverified",
               "communication-context-simultaneity-unverified",
@@ -70,4 +75,4 @@ def review(now_ns: int, *, tcp: tcp_correlation.Correlation | None = None,
     if declared is not None:
         issues.append("communication-context-declared-freshness-unverified")
     return Context(tcp_result, unix_result, dbus_result, cgroup_result,
-                   declared, now_ns, tuple(dict.fromkeys(issues)))
+                   declared, now_ns, tuple(dict.fromkeys(issues)), coverage)
