@@ -35,9 +35,9 @@ class Projection:
 def project(context: Context, target: Node, now_ns: int) -> Projection:
     """Project by exact scoped node, retaining ambiguous socket endpoint units.
 
-    Cgroup correlations have no original timestamps in their result type.
-    Therefore only project at the original review reference, never refresh
-    the context or claim that membership still holds.
+    Project only at the original review reference. Independently validate
+    preserved source intervals; legacy matches without them cannot establish
+    candidate attribution. No claim that membership still holds.
     """
     if (not isinstance(context, Context) or not isinstance(target, Node)
             or type(now_ns) is not int or now_ns < 0
@@ -56,23 +56,35 @@ def project(context: Context, target: Node, now_ns: int) -> Projection:
         if (not isinstance(context.cgroups, cgroup_units.Correlation)
                 or len(context.cgroups.matches) > 32*32):
             raise ValueError("Invalid cgroup context")
+        eligible = []
         for m in context.cgroups.matches:
             if (not isinstance(m, cgroup_units.Match)
                     or not isinstance(m.identity, Consumer)
                     or not isinstance(m.node, Node)):
                 raise ValueError("Invalid membership match")
+            if not cgroup_units.intervals_recent((m.membership_interval, m.unit_interval), now_ns):
+                issues.append("target-context-membership-time-unverified")
+                continue
+            eligible.append(m)
             by_identity.setdefault(m.identity, set()).add(m.node)
-        memberships = tuple(m for m in context.cgroups.matches if m.node == target)
+        memberships = tuple(m for m in eligible if m.node == target)
     dbus = None
     if context.dbus is not None:
         if (not isinstance(context.dbus, dbus_units.Review)
                 or len(context.dbus.matches) > 32*32):
             raise ValueError("Invalid D-Bus context")
-        dbus = tuple(m for m in context.dbus.matches if m.node == target)
+        eligible = []
         for m in context.dbus.matches:
-            if not isinstance(m, dbus_units.Match):
+            if (not isinstance(m, dbus_units.Match) or not isinstance(m.identity, Consumer)
+                    or not isinstance(m.node, Node)):
                 raise ValueError("Invalid D-Bus match")
+            if not cgroup_units.intervals_recent((m.dbus_interval, m.membership_interval,
+                                                   m.unit_interval), now_ns):
+                issues.append("target-context-dbus-time-unverified")
+                continue
+            eligible.append(m)
             by_identity.setdefault(m.identity, set()).add(m.node)
+        dbus = tuple(m for m in eligible if m.node == target)
     identities = tuple(sorted((i for i, nodes in by_identity.items() if target in nodes),
                               key=lambda i: (i.pid, i.start_ticks)))
     if any(len(by_identity[i]) > 1 for i in identities):
