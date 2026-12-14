@@ -1,0 +1,37 @@
+# 12F6-A: auditoria de bloqueadores e sequência de continuidade
+
+Revisão estrutural da base após incorporação do PR #79. CI e GUI smoke desse PR aprovados; isso não é validação operacional. Esta auditoria não executa consultas na máquina da usuária nem promove contratos candidatos.
+
+## Matriz de bloqueadores
+
+| ID | Lacuna e evidência no código/documentação | Próxima entrega verificável |
+|---|---|---|
+| B01 | 12D: REFERENCE_REVIEW e GARUDA_RESEARCH registram cobertura parcial de perfil, Live/Mhwd, alternativas de login, manutenção e dependências | Pesquisa pública versionada adicional, revisão do recorte e promoção somente após critérios satisfeitos |
+| B02 | 12E: criticality produz ESSENTIAL ou UNKNOWN, nunca NONESSENTIAL | Modelo de evidência positiva por recurso/ação e política explícita; não inferir segurança pela exclusão |
+| B03 | context_review verifica estrutura, proveniência declarada e idade, mas não autenticidade; contract_store usa digest local e seleção de sessão | Antecipar infraestrutura 12J de confiança, revisão humana, seleção persistente e proteção contra rollback; sem promover candidatos |
+| B04 | guarded_planning recebe relatórios descritivos do chamador, sem revalidar tempo ou origem; aliases exigem correspondência exata | Recolher e revisar fontes no mesmo fluxo explícito de consulta, separar identidade solicitada/canônica, preservar divergências e intervalos |
+| B05 | cgroup_units.Correlation perde intervalos originais; target_communication só projeta na referência original | Preservar intervalos por correspondência e reavaliar sem renovar observações; manter limites e incertezas |
+| B06 | communication_context mantém fontes ausentes e vazias distintas, mas cobertura permanece parcial; sockets e D-Bus não comprovam consumo | Modelo explícito de cobertura por fonte e seleção, sem estado de cobertura completa; integrar diagnósticos bloqueantes |
+| B07 | CLI profile-plan/snapshot-plan não coleta contexto atual; GUI não executa planejamento operacional | Interface de consulta opt-in e apresentação local de motivos, sem persistir observações privadas ou oferecer override |
+| B08 | Sem revalidação real de domínio, ABI Netlink, busctl, corridas de processo e semântica de jobs | Roteiro opt-in de leitura em Linux e fixtures controladas; mutações apenas em VM descartável após todos os gates aplicáveis |
+| B09 | Não há executor; testes AST e regressões não são sandbox | Auditoria de pontos de entrada, política comum e revalidação antes de qualquer executor; manter barreira independente |
+| B10 | Monitoramento upstream e manutenção de contratos pendentes | 12I/12J: fontes públicas, revisão humana, histórico e autenticação antes de confiança operacional |
+
+## Decisão de continuidade
+
+Não declarar 12F concluída operacionalmente. Não iniciar 12G enquanto os bloqueadores de segurança aplicáveis permanecerem. O fato de uma unidade não aparecer nas observações nunca é autorização. O recorte inicial continua Garuda/KDE; integrações 12H e Central Focus não são antecipadas por esta auditoria.
+
+Sequência proposta, em incrementos revisáveis:
+
+1. 12F6-B: conservar intervalos originais em correspondências cgroup, com testes de compatibilidade e sem alteração de semântica.
+2. 12F6-C: cobertura descritiva explícita por fonte e seleção, sem inferir ausência de uso.
+3. 12F6-D: orquestração local de consulta explícita e revisão temporal, sem executor.
+4. 12F6-E: revisão de identidade canônica e integração de diagnósticos bloqueantes; consulta CLI/GUI somente leitura em incrementos separados.
+5. Trilhas independentes de pesquisa 12D e confiança 12J antecipada quando necessário, sem alterar a numeração macro do roadmap.
+6. Preparar roteiro de ensaio real consentido, sem exigir acesso imediato ao computador. Não registrar inventários, logs, caminhos ou dados privados no GitHub.
+
+Cada entrega exige PR, testes aplicáveis e nova avaliação dos bloqueadores. Não converter esta matriz em checklist de autorização automática. A resolução de um item de infraestrutura não certifica segurança real.
+
+## Critério atual
+
+A única conclusão operacional suportada é manter todas as mutações bloqueadas. Nenhuma ação administrativa, alteração de serviços ou coleta real foi realizada nesta auditoria.
