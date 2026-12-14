@@ -1,7 +1,8 @@
 """Local configuration commands; no service executor."""
 from dataclasses import asdict
 import json
-from .core import Resource, Scope, Runtime, Startup
+from .core import Resource, Scope, Runtime, Startup, Action, Policy
+from .policy_edit import save as save_policy
 from .registry import read_registry, write_registry, registry_path
 from .profiles import Desired, Profile, capture, encode_document
 from .guarded_planning import plan_guarded_profile, plan_guarded_restoration
@@ -14,6 +15,13 @@ def add_commands(commands):
     register.add_argument("identifier")
     register.add_argument("--adapter", choices=("systemd", "xdg"), default="systemd")
     register.add_argument("--scope", choices=("user", "system"), default="user")
+    policy = commands.add_parser("policy-set", help="Replace local policy; does not authorize execution")
+    policy.add_argument("identifier")
+    policy.add_argument("--adapter", choices=("systemd", "xdg"), default="systemd")
+    policy.add_argument("--scope", choices=("user", "system"), default="user")
+    choice = policy.add_mutually_exclusive_group(required=True)
+    choice.add_argument("--protect", action="store_true")
+    choice.add_argument("--allow", action="append", choices=tuple(a.value for a in Action))
     for kind in ("profile", "snapshot"):
         listing = commands.add_parser(kind + "-list")
         show = commands.add_parser(kind + "-show")
@@ -39,6 +47,17 @@ def handle(args, environment, home, emit):
         registry = read_registry(path).register(resource)
         write_registry(path, registry)
         emit({"registered": asdict(resource), "protected": True})
+        return 0
+    if command == "policy-set":
+        resource = Resource(args.adapter, Scope(args.scope), args.identifier)
+        allowed = tuple(Action(a) for a in (args.allow or ()))
+        if len(set(allowed)) != len(allowed):
+            raise ValueError("Duplicate actions")
+        policy = Policy(frozenset(allowed), args.protect)
+        save_policy(path, resource, policy)
+        emit({"resource": asdict(resource), "protected": policy.protected,
+              "allowed": sorted(a.value for a in policy.allowed),
+              "safe_for_mutation": False})
         return 0
     if not command.startswith(("profile-", "snapshot-")):
         return None
