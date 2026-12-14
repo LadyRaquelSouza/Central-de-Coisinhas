@@ -47,3 +47,6 @@ B04/B06: fluxo explícito local submetido a revisão, sem expansão automática,
 
 ## Atualização 12F6-E1
 B04: vínculo estrutural entre identidade solicitada e canônica submetido a revisão. Observação fornecida pelo chamador, sem autenticação ou atualidade comprovada; integração bloqueante e coleta real ainda pendentes.
+
+## Atualização 12F6-E2
+B04/B07: diagnósticos de inspeção integrados aos caminhos guarded, sem autenticação, revalidação operacional ou liberação. Próximo: interface explícita somente leitura. Validação real pendente.
