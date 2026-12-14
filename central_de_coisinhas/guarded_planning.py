@@ -12,6 +12,9 @@ from .contract_layers import Composition
 from .environment import Environment
 from .communication_impact import Review as CommunicationReview
 from .relation_graph import Node
+from .local_inspection import Inspection
+from .identity_binding import Binding
+from .criticality import classify_systemd
 from datetime import datetime, timezone
 
 
@@ -48,21 +51,56 @@ def _dynamic_reasons(resource, action, report):
     return tuple(reasons)
 
 
+def _inspection_reasons(resource, action, inspection, identity_observation):
+    if inspection is None:
+        return ("inspection-review-unavailable",)
+    if not isinstance(inspection, Inspection):
+        raise ValueError("Invalid local inspection")
+    reasons = ["inspection-review-untrusted", "inspection-review-freshness-unverified"]
+    binding = inspection.binding
+    if resource.adapter != "systemd" or not isinstance(binding, Binding):
+        return tuple(reasons + ["inspection-review-identity-unavailable"])
+    requested = Node(resource.scope, resource.identifier)
+    report = inspection.impact
+    if (binding.requested != requested or binding.canonical != report.impact.target
+            or report.impact.action is not action):
+        return tuple(reasons + ["inspection-review-target-or-action-mismatch"])
+    classified = classify_systemd(resource, identity_observation)
+    names = {Node(r.scope, r.identifier) for r in classified.identities}
+    if (binding.consistent is not True or not classified.evidence.identity_verified
+            or names != set(binding.names) or binding.canonical not in names
+            or identity_observation.canonical != binding.canonical.name):
+        return tuple(reasons + ["inspection-review-identity-inconsistent"])
+    if (type(inspection.started_ns) is not int or type(inspection.finished_ns) is not int
+            or not 0 <= inspection.started_ns <= inspection.finished_ns
+            or inspection.context.reviewed_ns != inspection.finished_ns
+            or report.communication is None
+            or report.communication.target != binding.canonical
+            or report.communication.context_reviewed_ns != inspection.finished_ns):
+        return tuple(reasons + ["inspection-review-reference-inconsistent"])
+    reasons.append("inspection-review-coverage-incomplete")
+    if report.impact.affected:
+        reasons.append("inspection-review-potential-graph-impact")
+    if any(row.tcp_association or row.unix_association for row in report.contextual_units):
+        reasons.append("inspection-review-peer-associations")
+    return tuple(reasons)
+
+
 def plan_guarded_action(observation: Observation, action: Action, *,
                         identity_observation=None, composition=None, environment=None,
-                        dynamic_review=None) -> Plan:
+                        dynamic_review=None, inspection=None) -> Plan:
     if not isinstance(observation, Observation) or not isinstance(action, Action):
         raise ValueError("Invalid planning input")
     resource = observation.resource
     veto = evaluate_observed(resource, action, identity_observation, composition)
     # Explicit independent barrier: never convert a non-veto to authorization.
-    reasons = tuple(dict.fromkeys((*veto.reasons, *_context_reasons(environment, composition), *_dynamic_reasons(resource, action, dynamic_review), "executor-not-available")))
+    reasons = tuple(dict.fromkeys((*veto.reasons, *_context_reasons(environment, composition), *_dynamic_reasons(resource, action, dynamic_review), *_inspection_reasons(resource, action, inspection, identity_observation), "executor-not-available")))
     return Plan(resource, action, observation, False, False,
                 resource.scope is Scope.SYSTEM, "; ".join(reasons))
 
 
 def plan_guarded_group(targets, action, observations, *, composition=None,
-                       identity_observations=None, environment=None, dynamic_reviews=None) -> GroupPlan:
+                       identity_observations=None, environment=None, dynamic_reviews=None, inspections=None) -> GroupPlan:
     if not isinstance(action, Action) or not isinstance(targets, tuple) or not targets:
         raise ValueError("Invalid group input")
     if any(not isinstance(r, Resource) for r in targets) or len(set(targets)) != len(targets):
@@ -77,7 +115,8 @@ def plan_guarded_group(targets, action, observations, *, composition=None,
         plan = plan_guarded_action(observation, action,
                                    identity_observation=(identity_observations or {}).get(resource),
                                    composition=composition, environment=environment,
-                                   dynamic_review=(dynamic_reviews or {}).get((resource, action)))
+                                   dynamic_review=(dynamic_reviews or {}).get((resource, action)),
+                                   inspection=(inspections or {}).get((resource, action)))
         reasons.append(resource.identifier + ": " + plan.reason)
     reasons.append("executor-not-available")
     return GroupPlan(False, (), "; ".join(dict.fromkeys(reasons)))
@@ -94,7 +133,7 @@ def _index(observations):
 
 def plan_guarded_profile(profile: Profile, observations: tuple[Observation, ...], *,
                          composition=None, identity_observations=None, environment=None,
-                         dynamic_reviews=None) -> ProfilePlan:
+                         dynamic_reviews=None, inspections=None) -> ProfilePlan:
     if not isinstance(profile, Profile):
         raise ValueError("Invalid profile")
     observed = _index(observations)
@@ -115,7 +154,7 @@ def plan_guarded_profile(profile: Profile, observations: tuple[Observation, ...]
             result = plan_guarded_group((desired.resource,), action, observations,
                                         composition=composition,
                                         identity_observations=identity_observations, environment=environment,
-                                        dynamic_reviews=dynamic_reviews)
+                                        dynamic_reviews=dynamic_reviews, inspections=inspections)
             reasons.append(result.reason)
     reasons.append("executor-not-available")
     return ProfilePlan(False, (), "; ".join(dict.fromkeys(reasons)))
