@@ -1,0 +1,80 @@
+"""Explicit inspection command and shared read-only entry point."""
+from .core import Scope, Action
+from .relation_graph import Node, consolidate
+from .inventory import discover_units
+from .relations import collect_relations, relation_arguments
+from .source_coverage import Selection
+from .dbus_context import Scope as BusScope
+from .local_inspection import inspect
+from .state_collector import arguments
+
+
+def query(target, action, selection, *, discover=discover_units,
+          relations=collect_relations, inspector=inspect):
+    """Validate before I/O; never expand the explicitly selected relation batch."""
+    if not isinstance(target, Node) or not isinstance(action, Action) or not isinstance(selection, Selection):
+        raise ValueError("Invalid inspection request")
+    selected = tuple(dict.fromkeys((target, *selection.units)))
+    if len(selected) > 32:
+        raise ValueError("Relation selection exceeds limit")
+    for node in selected:
+        relation_arguments(node.scope, node.name)
+        arguments(node)
+    inventory = discover()
+    report = relations(inventory, tuple((n.scope, n.name) for n in selected))
+    graph = consolidate(inventory, report)
+    identity = next((o for o in report.observations
+                     if o.scope is target.scope and o.requested == target.name), None)
+    return inspector(graph, target, action, selection, identity_observation=identity)
+
+
+def summary(result):
+    """Local summary, excluding addresses, socket cookies and process identities."""
+    binding = result.binding
+    def node(n):
+        return {"scope": n.scope.value, "name": n.name}
+    return {
+        "safe_for_mutation": False,
+        "target": node(result.impact.impact.target),
+        "requested": node(binding.requested) if binding else None,
+        "action": result.impact.impact.action.value,
+        "identity_consistent": binding.consistent if binding else False,
+        "coverage": [{"source": e.source.value, "status": e.status.value,
+                      "selected": e.selected, "explicit_failures": e.explicit_failures,
+                      "positive_records": e.positive_records}
+                     for e in result.context.coverage.entries] if result.context.coverage else [],
+        "units": [{"node": node(r.node), "graph_affected": r.graph_affected,
+                   "tcp_association": r.tcp_association, "unix_association": r.unix_association}
+                  for r in result.impact.contextual_units],
+        "issues": list(result.issues),
+        "limitations": ["partial observations", "no authorization", "local output only"],
+    }
+
+
+def add_command(commands):
+    command = commands.add_parser("inspect", help="Explicit read-only potential impact inspection")
+    command.add_argument("identifier")
+    command.add_argument("--scope", choices=("user", "system"), default="user")
+    command.add_argument("--action", choices=tuple(a.value for a in Action), required=True)
+    command.add_argument("--pid", type=int, action="append", default=[])
+    command.add_argument("--unit", action="append", default=[],
+                         metavar="SCOPE:UNIT")
+    command.add_argument("--bus-scope", choices=("system", "session"))
+    command.add_argument("--bus-name", action="append", default=[])
+
+
+def handle_inspection(args, emit, *, reader=query):
+    target = Node(Scope(args.scope), args.identifier)
+    units = []
+    for raw in args.unit:
+        scope, separator, name = raw.partition(":")
+        if not separator:
+            raise ValueError("Explicit unit scope required")
+        units.append(Node(Scope(scope), name))
+    selection = Selection(tuple(args.pid), tuple(units),
+                          BusScope(args.bus_scope) if args.bus_scope else None,
+                          tuple(args.bus_name))
+    result = reader(target, Action(args.action), selection)
+    emit(summary(result))
+    # Success means a descriptive report was produced, not that operation is safe.
+    return 0

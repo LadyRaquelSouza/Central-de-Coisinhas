@@ -13,6 +13,7 @@ from .metrics import sample
 from .diagnostics import unit_memory, unit_logs, MAX_LINES
 from .registry import read_registry, registry_path
 from .cli_management import add_commands, handle
+from .cli_inspection import add_command, handle_inspection
 
 
 def unit_options(parser):
@@ -36,6 +37,7 @@ def build_parser():
     commands.add_parser("autostart", help="Inspect XDG autostart entries")
     commands.add_parser("registry", help="List locally registered resources")
     add_commands(commands)
+    add_command(commands)
     return parser
 
 
@@ -50,6 +52,8 @@ def main(argv=None):
         parser.print_help()
         return 0
     try:
+        if args.command == "inspect":
+            return handle_inspection(args, emit)
         managed = handle(args, os.environ, Path.home(), emit)
         if managed is not None:
             return managed
