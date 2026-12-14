@@ -6,7 +6,10 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QComboBox, QLineEdit, QPushButton,
     QLabel, QPlainTextEdit,
 )
-from .core import Resource, Scope
+from .core import Resource, Scope, Action
+from .relation_graph import Node
+from .source_coverage import Selection
+from .cli_inspection import query as inspect_query, summary
 from .registry import Registration, registry_path, read_registry, write_registry
 from .systemd import SystemdObserver
 from .xdg import config_roots, discover
@@ -38,9 +41,41 @@ class ResourceBackend:
                 return f"Inicialização XDG: {entry.eligibility.value}\nExecução: não consultada."
         return "Entrada não encontrada."
 
+    def assess_stop(self, resource):
+        Registration(resource)
+        if resource.adapter != "systemd":
+            raise ValueError("Systemd unit required")
+        target = Node(resource.scope, resource.identifier)
+        result = summary(inspect_query(target, Action.STOP, Selection(units=(target,))))
+        return describe_assessment(result)
+
     def autostart(self):
         desktops = tuple(x for x in self.environment.get("XDG_CURRENT_DESKTOP", "").split(":") if x)
         return discover(config_roots(self.environment, self.home), desktops)
+
+
+def describe_assessment(result):
+    lines = ["Encerramento bloqueado: executor ainda indisponível.",
+             "Investigação parcial, sem autorização operacional.",
+             "Identidade consistente: " + ("sim" if result["identity_consistent"] else "não"),
+             "Unidade canônica: " + result["target"]["scope"] + ":" + result["target"]["name"],
+             "", "Cobertura:"]
+    labels = {"partial": "parcial", "unavailable": "indisponível",
+              "not-inspected": "não investigado"}
+    for entry in result["coverage"]:
+        lines.append(entry["source"] + ": " + labels.get(entry["status"], "desconhecida"))
+    lines.extend(("", "Unidades potencialmente afetadas ou associadas:"))
+    for row in result["units"]:
+        kinds = []
+        if row["graph_affected"]:
+            kinds.append("impacto potencial")
+        if row["tcp_association"] or row["unix_association"]:
+            kinds.append("associação contextual")
+        lines.append(row["node"]["scope"] + ":" + row["node"]["name"] + " | " + ", ".join(kinds))
+    if not result["units"]:
+        lines.append("Nenhuma correspondência nesta seleção; não comprova ausência de risco.")
+    lines.extend(("", "Limitações e diagnósticos:", *result["issues"]))
+    return "\n".join(lines)
 
 
 class ResourcePage(QWidget):
@@ -72,6 +107,14 @@ class ResourcePage(QWidget):
         for button in (self.query_button, self.register_button, self.list_button, self.xdg_button):
             actions.addWidget(button)
         layout.addLayout(actions)
+        assessment = QHBoxLayout()
+        self.assess_button = QPushButton("Avaliar encerramento")
+        self.stop_button = QPushButton("Encerrar serviço")
+        self.stop_button.setEnabled(False)
+        self.stop_button.setToolTip("Indisponível: executor protegido ainda não validado.")
+        assessment.addWidget(self.assess_button)
+        assessment.addWidget(self.stop_button)
+        layout.addLayout(assessment)
         self.status = QLabel("Consultas somente sob demanda. Sem alterações de serviços.")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -83,13 +126,20 @@ class ResourcePage(QWidget):
         self.register_button.clicked.connect(self.register)
         self.list_button.clicked.connect(self.list_registry)
         self.xdg_button.clicked.connect(self.list_xdg)
+        self.assess_button.clicked.connect(self.assess_stop)
+        self.identifier.textChanged.connect(self.invalidate_assessment)
+        self.scope.currentIndexChanged.connect(self.invalidate_assessment)
+        self.adapter.currentIndexChanged.connect(self.invalidate_assessment)
         tasks.busy_changed.connect(self.set_busy)
+        self.update_scope()
 
     def update_scope(self):
         xdg = self.adapter.currentData() == "xdg"
         if xdg:
             self.scope.setCurrentIndex(0)
         self.scope.setEnabled(not xdg and not self.tasks.busy)
+        self.assess_button.setEnabled(not xdg and not self.tasks.busy)
+        self.stop_button.setEnabled(False)
         self.identifier.setPlaceholderText("example.desktop" if xdg else "example.service")
 
     def set_busy(self, busy):
@@ -121,6 +171,23 @@ class ResourcePage(QWidget):
             self.output.clear()
             return
         self.launch(lambda: self.backend.observe(resource))
+
+    def invalidate_assessment(self):
+        self.stop_button.setEnabled(False)
+        self.output.clear()
+        self.status.setText("Seleção alterada; avaliação anterior invalidada.")
+
+    def assess_stop(self):
+        if self.tasks.busy:
+            return
+        try:
+            resource = self.selected()
+            if resource.adapter != "systemd":
+                raise ValueError("Systemd unit required")
+        except ValueError:
+            self.show_result(None, "Selecione uma unidade systemd válida.")
+            return
+        self.launch(lambda: self.backend.assess_stop(resource))
 
     def register(self):
         try:
