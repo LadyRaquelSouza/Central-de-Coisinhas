@@ -56,3 +56,6 @@ B07: comando CLI inspect submetido a revisão; relatório local resumido, seleç
 
 ## Atualização 12F6-E4
 B07: avaliação explícita de STOP na GUI submetida a revisão. Botão de encerramento sem executor, sempre desabilitado. Avaliação parcial e validação real pendente.
+
+## Atualização 12F6-F
+B07: implementação inicial CLI/GUI revisada, motivos fundamentais positivos compartilhados e descarte de avaliação divergente. Dois testes de regressão adicionais. B04/B08/B09 permanecem bloqueadores; não há certificação operacional. Retomar B01/B02, depois infraestrutura B03.
