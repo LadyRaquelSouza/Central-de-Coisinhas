@@ -44,3 +44,6 @@ B06: modelo de cobertura parcial por fonte e seleção submetido a revisão. Con
 
 ## Atualização 12F6-D
 B04/B06: fluxo explícito local submetido a revisão, sem expansão automática, com referência temporal comum e orçamento cooperativo. Autenticação, revalidação operacional, identidade canônica e ensaios reais continuam pendentes.
+
+## Atualização 12F6-E1
+B04: vínculo estrutural entre identidade solicitada e canônica submetido a revisão. Observação fornecida pelo chamador, sem autenticação ou atualidade comprovada; integração bloqueante e coleta real ainda pendentes.
