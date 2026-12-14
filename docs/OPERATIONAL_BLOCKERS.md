@@ -65,3 +65,6 @@ B02: modelo de alegações por ação, apenas candidato descritivo; NONESSENTIAL
 
 ## Atualização 12E2-B
 B02: critérios estruturais independentes de cadastro, política, capacidade, estados, identidade e alegação específica. Autenticação e revalidação permanecem explicitamente insatisfeitas. Integração guarded, edição de política e validação real pendentes.
+
+## Atualização 12E2-C
+B02: critérios integrados como diagnósticos aditivos nos planos individuais e compostos; nenhuma autorização ou revalidação operacional. Edição de políticas e leitura efetiva ainda pendentes.
