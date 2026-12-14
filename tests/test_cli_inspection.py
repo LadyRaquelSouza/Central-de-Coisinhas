@@ -86,3 +86,17 @@ class CliInspectionTests(unittest.TestCase):
         output = summary(result)
         for field in ("selection", "context", "binding", "started_ns", "finished_ns"):
             self.assertNotIn(field, output)
+
+    def test_fundamental_alias_restriction_shared(self):
+        alias = Node(Scope.SYSTEM, "alias.service")
+        canonical = Node(Scope.SYSTEM, "dbus.service")
+        inv = Inventory((Unit(alias.scope, alias.name), Unit(canonical.scope, canonical.name)), ())
+        obs = UnitRelations(alias.scope, alias.name, canonical.name,
+                            (alias.name, canonical.name), "loaded", (), ())
+        result = query(alias, Action.STOP, Selection(), discover=lambda: inv,
+                       relations=lambda *a: RelationReport((obs,), ()),
+                       inspector=lambda *a, **k: inspect(*a, **k, clock=lambda: 1))
+        output = summary(result)
+        self.assertIn("fundamental:system-bus", output["issues"])
+        self.assertEqual(output["operation_status"], "blocked")
+        self.assertFalse(output["safe_for_mutation"])
