@@ -68,3 +68,6 @@ B02: critérios estruturais independentes de cadastro, política, capacidade, es
 
 ## Atualização 12E2-C
 B02: critérios integrados como diagnósticos aditivos nos planos individuais e compostos; nenhuma autorização ou revalidação operacional. Edição de políticas e leitura efetiva ainda pendentes.
+
+## Atualização 12E2-D
+B02: editor local exato e CLI, sem autorização operacional. Limites de escritor único e proteção por alias/contrato na fronteira permanecem. GUI e leitura efetiva pendentes.
