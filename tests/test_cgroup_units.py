@@ -82,6 +82,14 @@ class CgroupUnitsTests(unittest.TestCase):
         self.assertEqual(child.matches[0].node, self.a)
         self.assertFalse(child.safe_for_mutation)
 
+    def test_original_intervals(self):
+        result = self.correlate_one(self.path, (self.unit(started=self.now-4,
+                                    finished=self.now-3),),
+                                    started=self.now-2, finished=self.now-1)
+        match, = result.matches
+        self.assertEqual(match.membership_interval, (self.now-2, self.now-1))
+        self.assertEqual(match.unit_interval, (self.now-4, self.now-3))
+
     def test_prefix_collision(self):
         result = self.correlate_one(self.path+b"-other", (self.unit(),))
         self.assertEqual(result.matches, ())
