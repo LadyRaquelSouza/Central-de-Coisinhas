@@ -58,3 +58,6 @@ Proposta reformulada em [FOCUS.md](FOCUS.md): gerenciador residente abandonado; 
 
 ## Atualização 12F6-E4
 Após aprovação, revisar integração do Marco I (12F6-F). GUI Recursos oferece avaliação de encerramento de unidade e botão de encerramento permanentemente desabilitado até executor protegido. Requisito futuro de avaliação e encerramento condicionado registrado em GUI_DESIGN.md; processos individuais exigem política própria.
+
+## Atualização 12F6-F
+Revisão de integração do Marco I: restrições fundamentais positivas no resumo compartilhado, resultado GUI descartado se seleção divergente. Após CI e merge, retomar 12D/E: pesquisa Garuda versionada e criticidade positiva por recurso/ação, sem autorização. Ver RELEASE_PATH.md e OPERATIONAL_BLOCKERS.md. Validação real permanece pendente.
