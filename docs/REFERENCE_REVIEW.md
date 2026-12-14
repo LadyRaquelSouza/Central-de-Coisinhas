@@ -20,3 +20,6 @@ Recorte inicial: Garuda rolling, KDE em sessão gráfica reconhecida e evidênci
 Permitir desenvolvimento independente da etapa 12E em paralelo com a pesquisa 12D. Não marcar 12D como concluída formalmente nem mover arquivos de candidates para distribuição oficial enquanto lacunas de promoção permanecerem. O executor 12G depende da resolução dos bloqueadores de segurança e do contrato aplicável. Nenhum resultado de cobertura estrutural, CI ou presença de pacote substitui essas verificações.
 
 Primeiro incremento 12E: modelo puro de decisão de veto obrigatório, independente de permissões locais, com motivos explícitos, identidades exatas por adaptador/escopo e restrições aditivas; evidência ausente ou desconhecida permanece bloqueada. Testar sem operações reais. A ausência de veto conhecido nunca equivale a autorização. Integrar a política aos pontos de planejamento em incrementos posteriores, antes do executor.
+
+## Retomada após Marco I
+A revisão dos registros existentes confirma que Live/Mhwd, resolução de dependências e semântica do construtor ISO continuam não demonstradas. Não houve nova consulta upstream nesta entrega; não promover candidatos. Avançar independentemente no modelo de criticidade por ação e retomar pesquisa em revisão fixa quando os arquivos públicos estiverem acessíveis.
