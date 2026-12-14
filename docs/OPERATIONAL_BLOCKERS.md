@@ -53,3 +53,6 @@ B04/B07: diagnósticos de inspeção integrados aos caminhos guarded, sem autent
 
 ## Atualização 12F6-E3
 B07: comando CLI inspect submetido a revisão; relatório local resumido, seleção explícita e sem autorização. GUI e ensaios reais pendentes.
+
+## Atualização 12F6-E4
+B07: avaliação explícita de STOP na GUI submetida a revisão. Botão de encerramento sem executor, sempre desabilitado. Avaliação parcial e validação real pendente.
