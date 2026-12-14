@@ -62,7 +62,7 @@ class ResourceBackend:
         if resource.adapter != "systemd":
             raise ValueError("Systemd unit required")
         target = Node(resource.scope, resource.identifier)
-        result = summary(inspect_query(target, Action.STOP, Selection(units=(target,))))
+        result = summary(inspect_query(target, Action.STOP, Selection(units=(target,))), self.registry())
         return describe_assessment(result)
 
     def autostart(self):
@@ -76,6 +76,12 @@ def describe_assessment(result):
              "Identidade consistente: " + ("sim" if result["identity_consistent"] else "não"),
              "Unidade canônica: " + result["target"]["scope"] + ":" + result["target"]["name"],
              "", "Cobertura:"]
+    policy = result.get("local_policy", {})
+    policy_labels = {"not-registered": "recurso não cadastrado", "protected": "protegido pelo usuário",
+                     "alias-protected": "nome alternativo protegido", "action-not-allowed": "ação não permitida",
+                     "identity-inconsistent": "identidade inconsistente", "local-intent-only": "intenção local favorável; sem autorização",
+                     "identity-unavailable": "identidade indisponível"}
+    lines.insert(2, "Política local: " + policy_labels.get(policy.get("status"), "indisponível"))
     labels = {"partial": "parcial", "unavailable": "indisponível",
               "not-inspected": "não investigado"}
     for entry in result["coverage"]:
