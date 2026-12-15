@@ -85,3 +85,6 @@ Leitura efetiva de políticas na investigação CLI/GUI e encaminhamento ao plan
 
 ## Atualização 12D3-B
 Matriz documental em REFERENCE_COVERAGE.md e contracts/research/coverage-matrix.json: 12 identidades candidatas em três camadas, lacunas explícitas e seis categorias de requisitos de promoção. Nenhuma nova verificação upstream, promoção ou autorização. Após CI e merge, iniciar 12J antecipada (modelo de confiança e autenticação), mantendo B01 aberto e validação real pendente.
+
+## Atualização 12J-A
+Modelo inicial de vínculo exato de artefato e revisão declarada submetido a revisão; dez testes. Autenticidade sempre falsa e nenhuma autorização. Ver CONTRACT_TRUST.md. Após CI e merge, 12J-B: manifesto estrito assinado, antes da verificação criptográfica. B01/B03 e validação real permanecem abertos.
