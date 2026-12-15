@@ -106,6 +106,15 @@ def _inspection_reasons(resource, action, inspection, identity_observation):
                   *interval_issues(inspection.boot_finish, current_boot, MAX_AGE_NS),
                   *interval_issues(inspection.boot_start, current_boot, MAX_AGE_NS)):
         reasons.append("inspection-review-" + issue)
+    outer_start, outer_finish = inspection.query_boot_start, inspection.query_boot_finish
+    for issue in (*interval_issues(outer_start, outer_finish, BUDGET_NS),
+                  *interval_issues(outer_start, current_boot, MAX_AGE_NS),
+                  *interval_issues(outer_finish, current_boot, MAX_AGE_NS)):
+        reasons.append("inspection-review-query-" + issue)
+    if outer_start is not None and outer_finish is not None:
+        for issue in (*interval_issues(outer_start, inspection.boot_start, BUDGET_NS),
+                      *interval_issues(inspection.boot_finish, outer_finish, BUDGET_NS)):
+            reasons.append("inspection-review-query-" + issue)
     # Positive impact is retained as a precaution even if evidence is stale.
     reasons.append("inspection-review-coverage-incomplete")
     if report.impact.affected:
