@@ -67,12 +67,22 @@ class DiagnosticTests(unittest.TestCase):
             self.assertFalse(unit_logs(self.unit, runner=Mock(return_value=result)).available)
 
     def test_bounded_runner(self):
-        result = bounded_query((sys.executable, "-c", "print('synthetic')"))
-        self.assertEqual(result.stdout, "synthetic\n")
-        with self.assertRaises(ValueError):
-            bounded_query((sys.executable, "-c", "print('x' * 300000)"))
+        # Substitute command preparation only in this test, retaining real
+        # subprocess I/O and the output ceiling.
+        with patch("central_de_coisinhas.diagnostics.prepare", side_effect=lambda argv: (argv, {})):
+            result = bounded_query((sys.executable, "-c", "print('synthetic')"))
+            self.assertEqual(result.stdout, "synthetic\n")
+            with self.assertRaisesRegex(ValueError, "Diagnostic output exceeds limit"):
+                bounded_query((sys.executable, "-c", "print('x' * 300000)"))
 
     def test_bounded_timeout(self):
-        with patch("central_de_coisinhas.diagnostics.TIMEOUT", 0.1):
+        with (patch("central_de_coisinhas.diagnostics.TIMEOUT", 0.1),
+              patch("central_de_coisinhas.diagnostics.prepare", side_effect=lambda argv: (argv, {}))):
             with self.assertRaises(subprocess.TimeoutExpired):
                 bounded_query((sys.executable, "-c", "import time; time.sleep(5)"))
+
+    def test_bounded_runner_rejects_unapproved_executable(self):
+        with patch("central_de_coisinhas.diagnostics.subprocess.Popen") as spawn:
+            with self.assertRaisesRegex(ValueError, "Unsupported local command"):
+                bounded_query((sys.executable, "-c", "print('synthetic')"))
+            spawn.assert_not_called()
