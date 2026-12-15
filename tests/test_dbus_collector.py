@@ -110,11 +110,13 @@ class DBusCollectorTests(unittest.TestCase):
 
     def test_transport_reply_timeout(self):
         base = arguments(Scope.SYSTEM, "GetId")
-        with patch("central_de_coisinhas.dbus_collector.subprocess.Popen", side_effect=OSError("synthetic")) as spawn:
+        with (patch("central_de_coisinhas.command_origin.command_path", return_value="/usr/bin/busctl"),
+              patch("central_de_coisinhas.dbus_collector.subprocess.Popen", side_effect=OSError("synthetic")) as spawn):
             with self.assertRaises(OSError):
                 run_query(base, 0.125)
             command = spawn.call_args.args[0]
-            self.assertEqual(command, (*base[:2], "--timeout=125000us", *base[2:]))
+            self.assertEqual(command, ("/usr/bin/busctl", base[1], "--timeout=125000us", *base[2:]))
+            self.assertEqual(spawn.call_args.kwargs["cwd"], "/")
             self.assertFalse(spawn.call_args.kwargs["shell"])
 
     def test_transport_invalid_timeout(self):
