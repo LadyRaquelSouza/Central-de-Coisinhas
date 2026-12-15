@@ -12,7 +12,9 @@ from .contract_layers import Composition
 from .environment import Environment
 from .communication_impact import Review as CommunicationReview
 from .relation_graph import Node
-from .local_inspection import Inspection
+from .local_inspection import Inspection, BUDGET_NS
+from .state_evidence import MAX_AGE_NS
+from time import monotonic_ns
 from .identity_binding import Binding
 from .criticality import classify_systemd
 from .action_criteria import review as review_criteria
@@ -61,6 +63,8 @@ def _inspection_reasons(resource, action, inspection, identity_observation):
     if not isinstance(inspection, Inspection):
         raise ValueError("Invalid local inspection")
     reasons = ["inspection-review-untrusted", "inspection-review-freshness-unverified"]
+    # Compare with local time only as a negative diagnostic, never proof of provenance.
+    now = monotonic_ns()
     binding = inspection.binding
     if resource.adapter != "systemd" or not isinstance(binding, Binding):
         return tuple(reasons + ["inspection-review-identity-unavailable"])
@@ -72,16 +76,30 @@ def _inspection_reasons(resource, action, inspection, identity_observation):
     classified = classify_systemd(resource, identity_observation)
     names = {Node(r.scope, r.identifier) for r in classified.identities}
     if (binding.consistent is not True or not classified.evidence.identity_verified
+            or not isinstance(binding.names, tuple)
+            or any(not isinstance(n, Node) for n in binding.names)
+            or len(binding.names) != len(names)
             or names != set(binding.names) or binding.canonical not in names
             or identity_observation.canonical != binding.canonical.name):
         return tuple(reasons + ["inspection-review-identity-inconsistent"])
     if (type(inspection.started_ns) is not int or type(inspection.finished_ns) is not int
             or not 0 <= inspection.started_ns <= inspection.finished_ns
+            or type(inspection.context.reviewed_ns) is not int
             or inspection.context.reviewed_ns != inspection.finished_ns
             or report.communication is None
             or report.communication.target != binding.canonical
+            or type(report.communication.context_reviewed_ns) is not int
             or report.communication.context_reviewed_ns != inspection.finished_ns):
         return tuple(reasons + ["inspection-review-reference-inconsistent"])
+    if inspection.finished_ns - inspection.started_ns >= BUDGET_NS:
+        reasons.append("inspection-review-budget-exhausted")
+    if type(now) is not int or now < 0:
+        reasons.append("inspection-review-clock-invalid")
+    elif inspection.finished_ns > now:
+        reasons.append("inspection-review-future")
+    elif now - inspection.started_ns >= MAX_AGE_NS:
+        reasons.append("inspection-review-stale")
+    # Positive impact is retained as a precaution even if evidence is stale.
     reasons.append("inspection-review-coverage-incomplete")
     if report.impact.affected:
         reasons.append("inspection-review-potential-graph-impact")
