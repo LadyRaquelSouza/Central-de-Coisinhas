@@ -12,6 +12,7 @@ from .declared_consumers import derive
 from .state_collector import arguments
 from .identity_binding import Binding, review as review_binding
 from .relations import UnitRelations
+from .boot_clock import BootSample, sample, interval_issues
 
 # Soft batch budget checked between sources and by injected collector clocks.
 # Not a hard timeout for procfs reads or subprocess cleanup.
@@ -27,6 +28,8 @@ class Inspection:
     impact: communication_impact.Review
     issues: tuple[str, ...]
     binding: Binding | None = None
+    boot_start: BootSample | None = None
+    boot_finish: BootSample | None = None
 
     @property
     def safe_for_mutation(self):
@@ -43,7 +46,7 @@ def inspect(graph: Graph, target: Node, action: Action, selection: Selection, *,
             bus_reader=dbus_processes.collect,
             membership_reader=cgroup_context.collect,
             unit_reader=cgroup_units.collect,
-            identity_observation: UnitRelations | None = None) -> Inspection:
+            identity_observation: UnitRelations | None = None, boot_reader=sample) -> Inspection:
     """Collect only selected PIDs, unit identities and bus names.
 
     Sequential observations are not atomic. No automatic expansion to PIDs
@@ -60,6 +63,7 @@ def inspect(graph: Graph, target: Node, action: Action, selection: Selection, *,
         arguments(node)
     binding = review_binding(graph, target, identity_observation)
     declared = derive(graph, baseline.target)
+    boot_start = boot_reader()
     started = clock()
     if type(started) is not int or started < 0:
         raise ValueError("Invalid clock")
@@ -128,6 +132,12 @@ def inspect(graph: Graph, target: Node, action: Action, selection: Selection, *,
                         selection.pids)
     units = collect("units", bool(selection.units), unit_reader, graph, selection.units)
     finished = tick()
+    boot_finish = boot_reader()
+    boot_issues = interval_issues(boot_start, boot_finish, BUDGET_NS)
+    issues.extend("inspection-" + issue for issue in boot_issues)
+    if boot_issues:
+        # No positive dynamic evidence from a boot interval we cannot check.
+        tcp = unix = bus = processes = units = None
     if finished-started >= BUDGET_NS:
         issues.append("inspection-budget-exhausted")
         # A batch that reaches its ceiling is not a fresh combined observation.
@@ -140,4 +150,4 @@ def inspect(graph: Graph, target: Node, action: Action, selection: Selection, *,
     issues.extend(context.issues)
     issues.extend(impact.issues)
     return Inspection(selection, started, finished, context, impact,
-                      tuple(dict.fromkeys(issues)), binding)
+                      tuple(dict.fromkeys(issues)), binding, boot_start, boot_finish)
