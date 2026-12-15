@@ -43,7 +43,8 @@ class DocumentStoreTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 store.save(document)
             self.assertEqual(store.load("example"), document)
-            self.assertEqual(len(list(store.directory.iterdir())), 1)
+            self.assertEqual({p.name for p in store.directory.iterdir()},
+                             {"example.json", ".documents.lock"} if store.kind == "profile" else {"example.json"})
 
     def test_explicit_profile_replacement(self):
         self.profiles.save(self.profile)
@@ -103,3 +104,34 @@ class DocumentStoreTests(unittest.TestCase):
         self.profiles.directory.parent.chmod(0o755)
         with self.assertRaises(PermissionError):
             self.profiles.load("example")
+
+    def test_profile_contention(self):
+        from central_de_coisinhas.storage_lock import writer_lock
+        self.profiles.save(self.profile)
+        with writer_lock(self.profiles.directory, ".documents.lock"):
+            with self.assertRaises(BlockingIOError):
+                self.profiles.save(self.profile, replace=True)
+
+    def test_stale_profile(self):
+        self.profiles.save(self.profile)
+        updated = Profile("example", (Desired(Resource("systemd", Scope.USER, "example.service"), Runtime.ACTIVE),))
+        self.profiles.save(updated, replace=True, expected=self.profile)
+        with self.assertRaises(ValueError):
+            self.profiles.save(self.profile, replace=True, expected=self.profile)
+        self.assertEqual(self.profiles.load("example"), updated)
+
+    def test_symlink_ancestor_rejected_before_creation(self):
+        target = self.home / "target"
+        target.mkdir()
+        (self.home / ".config").symlink_to(target, target_is_directory=True)
+        with self.assertRaises(PermissionError):
+            self.profiles.save(self.profile)
+        self.assertEqual(list(target.iterdir()), [])
+
+    def test_shared_writable_ancestor_rejected(self):
+        config = self.home / ".config"
+        config.mkdir()
+        config.chmod(0o777)
+        with self.assertRaises(PermissionError):
+            self.profiles.save(self.profile)
+        self.assertEqual(list(config.iterdir()), [])
