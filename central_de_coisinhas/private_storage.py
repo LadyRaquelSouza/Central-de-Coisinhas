@@ -18,8 +18,13 @@ def _ancestor(info):
         raise PermissionError("Unsafe storage ancestor")
 
 
+def _private_directory(info):
+    if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+        raise PermissionError("Storage directory must be private")
+
+
 @contextmanager
-def private_dir_fd(path, *, create=False):
+def private_dir_fd(path, *, create=False, private_parent=False):
     """Open each component without following symlinks; pin the final directory."""
     if not path.is_absolute() or path.anchor != "/" or ".." in path.parts or len(path.parts) < 2:
         raise ValueError("Unsafe storage path")
@@ -27,7 +32,9 @@ def private_dir_fd(path, *, create=False):
     fd = os.open("/", flags)
     try:
         _ancestor(os.fstat(fd))
-        for part in path.parts[1:]:
+        for index, part in enumerate(path.parts[1:], 1):
+            if private_parent and index == len(path.parts) - 1:
+                _private_directory(os.fstat(fd))
             _name(part)
             try:
                 child = os.open(part, flags, dir_fd=fd)
@@ -42,9 +49,7 @@ def private_dir_fd(path, *, create=False):
             os.close(fd)
             fd = child
             _ancestor(os.fstat(fd))
-        info = os.fstat(fd)
-        if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
-            raise PermissionError("Storage directory must be private")
+        _private_directory(os.fstat(fd))
         yield fd
     finally:
         os.close(fd)
@@ -64,9 +69,8 @@ def read_private(fd, name, limit):
         return handle.read(limit + 1)
 
 
-def atomic_replace(fd, name, raw):
-    """Replace one entry in the pinned directory; caller holds writer lock."""
-    _name(name)
+@contextmanager
+def _written_temp(fd, raw):
     temporary = ".storage-" + secrets.token_hex(16)
     file_fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL |
                       os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=fd)
@@ -76,10 +80,25 @@ def atomic_replace(fd, name, raw):
             handle.write(raw)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(temporary, name, src_dir_fd=fd, dst_dir_fd=fd)
-        os.fsync(fd)
+        yield temporary
     finally:
         try:
             os.unlink(temporary, dir_fd=fd)
         except FileNotFoundError:
             pass
+
+def atomic_replace(fd, name, raw):
+    """Replace one entry in the pinned directory; caller holds writer lock."""
+    _name(name)
+    with _written_temp(fd, raw) as temporary:
+        os.replace(temporary, name, src_dir_fd=fd, dst_dir_fd=fd)
+        os.fsync(fd)
+
+
+def atomic_create(fd, name, raw):
+    """Publish a complete file only if the destination is absent."""
+    _name(name)
+    with _written_temp(fd, raw) as temporary:
+        os.link(temporary, name, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
+        os.unlink(temporary, dir_fd=fd)
+        os.fsync(fd)

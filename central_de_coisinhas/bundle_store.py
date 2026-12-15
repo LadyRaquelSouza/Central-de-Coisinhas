@@ -1,13 +1,11 @@
 """Private create-only reviewed bundle storage, separate from legacy imports."""
 import base64
 import json
-import os
-import stat
-import tempfile
 from .contract_bundle import confirm, BundleReview
 from .contracts import token, revision_number, MAX_BYTES, fields, review_date
 from .contract_manifest import MAX_BYTES as MANIFEST_MAX
-from .registry import registry_path, private_directory, unique_object
+from .registry import registry_path, unique_object
+from .private_storage import atomic_create, private_dir_fd, read_private
 
 MAX_BUNDLE = 2 * MAX_BYTES
 
@@ -18,10 +16,6 @@ class BundleStore:
 
     def path(self, contract_id, revision):
         return self.directory / (token(contract_id) + "-" + str(revision_number(revision)) + ".json")
-
-    def check_directories(self, create=False):
-        private_directory(self.directory.parent, create=create)
-        private_directory(self.directory, create=create)
 
     def import_confirmed(self, contract_raw, manifest_raw, signature, anchors, reviewed,
                          *, today, confirmed=False):
@@ -36,26 +30,8 @@ class BundleStore:
         if len(raw) > MAX_BUNDLE:
             raise ValueError("Bundle too large")
         path = self.path(record.artifact.contract_id, record.artifact.revision)
-        self.check_directories(create=True)
-        fd, temporary = tempfile.mkstemp(prefix=".bundle-", dir=self.directory)
-        try:
-            with os.fdopen(fd, "wb") as handle:
-                os.fchmod(handle.fileno(), 0o600)
-                handle.write(raw)
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.link(temporary, path)
-            os.unlink(temporary)
-            dirfd = os.open(self.directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-            try:
-                os.fsync(dirfd)
-            finally:
-                os.close(dirfd)
-        finally:
-            try:
-                os.unlink(temporary)
-            except FileNotFoundError:
-                pass
+        with private_dir_fd(self.directory, create=True, private_parent=True) as fd:
+            atomic_create(fd, path.name, raw)
         return record
 
     def load_reviewed(self, contract_id, revision, anchors, *, today):
@@ -65,14 +41,8 @@ class BundleStore:
         """Return review and contract decoded from the same verified bytes."""
         from .contract_bundle import prepare
         path = self.path(contract_id, revision)
-        self.check_directories()
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-        with os.fdopen(fd, "rb") as handle:
-            info = os.fstat(handle.fileno())
-            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
-                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1):
-                raise PermissionError("Unsafe bundle file")
-            raw = handle.read(MAX_BUNDLE + 1)
+        with private_dir_fd(self.directory, private_parent=True) as fd:
+            raw = read_private(fd, path.name, MAX_BUNDLE)
         if len(raw) > MAX_BUNDLE:
             raise ValueError("Bundle too large")
         try:

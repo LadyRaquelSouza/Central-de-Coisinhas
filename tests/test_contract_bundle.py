@@ -56,8 +56,13 @@ class BundleTests(unittest.TestCase):
             store = BundleStore({}, Path(tmp))
             self.assertEqual(store.import_confirmed(*self.parts, self.record, today=TODAY, confirmed=True), self.record)
             self.assertEqual(store.load_reviewed("garuda", self.record.artifact.revision, self.parts[3], today=TODAY), self.record)
+            path = store.path("garuda", self.record.artifact.revision)
+            original = path.read_bytes()
             with self.assertRaises(FileExistsError):
                 store.import_confirmed(*self.parts, self.record, today=TODAY, confirmed=True)
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(list(store.directory.iterdir()), [path])
+
 
     def test_store_requires_anchor_again(self):
         with TemporaryDirectory() as tmp:
@@ -78,5 +83,22 @@ class BundleTests(unittest.TestCase):
             store = BundleStore({}, Path(tmp))
             store.import_confirmed(*self.parts, self.record, today=TODAY, confirmed=True)
             store.path("garuda", self.record.artifact.revision).chmod(0o644)
+            with self.assertRaises(PermissionError):
+                store.load_reviewed("garuda", self.record.artifact.revision, self.parts[3], today=TODAY)
+
+    def test_store_refuses_nonprivate_parent_before_creating_bundle_directory(self):
+        with TemporaryDirectory() as tmp:
+            store = BundleStore({}, Path(tmp))
+            store.directory.parent.mkdir(parents=True, mode=0o755)
+            store.directory.parent.chmod(0o755)
+            with self.assertRaises(PermissionError):
+                store.import_confirmed(*self.parts, self.record, today=TODAY, confirmed=True)
+            self.assertFalse(store.directory.exists())
+
+    def test_store_checks_parent_privacy_again_on_read(self):
+        with TemporaryDirectory() as tmp:
+            store = BundleStore({}, Path(tmp))
+            store.import_confirmed(*self.parts, self.record, today=TODAY, confirmed=True)
+            store.directory.parent.chmod(0o755)
             with self.assertRaises(PermissionError):
                 store.load_reviewed("garuda", self.record.artifact.revision, self.parts[3], today=TODAY)
