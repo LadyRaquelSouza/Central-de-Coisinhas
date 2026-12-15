@@ -1,6 +1,7 @@
 """Read-only systemd adapter with an injectable command runner."""
 from dataclasses import dataclass
 import subprocess
+from .command_origin import prepare
 from typing import Callable
 from .core import Action, Observation, Resource, Runtime, Scope, Startup
 
@@ -15,8 +16,9 @@ class CommandResult:
 
 
 def run_query(argv: tuple[str, ...]) -> CommandResult:
+    argv, env = prepare(argv)
     result = subprocess.run(argv, capture_output=True, text=True, timeout=10,
-                            check=False, shell=False)
+                            check=False, shell=False, env=env, cwd="/", stdin=subprocess.DEVNULL)
     return CommandResult(result.returncode, result.stdout)
 
 
@@ -85,6 +87,6 @@ class SystemdObserver:
         argv = query_arguments(resource)
         try:
             result = self._runner(argv)
-        except (OSError, subprocess.SubprocessError, UnicodeError):
+        except (OSError, subprocess.SubprocessError, UnicodeError, ValueError):
             return unavailable(resource)
         return parse_observation(resource, result)
