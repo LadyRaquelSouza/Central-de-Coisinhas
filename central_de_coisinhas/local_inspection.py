@@ -30,6 +30,8 @@ class Inspection:
     binding: Binding | None = None
     boot_start: BootSample | None = None
     boot_finish: BootSample | None = None
+    query_boot_start: BootSample | None = None
+    query_boot_finish: BootSample | None = None
 
     @property
     def safe_for_mutation(self):

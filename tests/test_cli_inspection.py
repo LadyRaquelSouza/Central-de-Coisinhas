@@ -1,4 +1,7 @@
 import unittest
+from uuid import UUID
+from central_de_coisinhas.boot_clock import BootSample
+from central_de_coisinhas.local_inspection import BUDGET_NS
 from unittest.mock import patch
 from central_de_coisinhas.cli import build_parser, main
 from central_de_coisinhas.cli_inspection import query, summary, handle_inspection
@@ -128,3 +131,51 @@ class CliInspectionTests(unittest.TestCase):
                              Policy(frozenset((Action.STOP,)), False)),
                              Registration(Resource("systemd", alias.scope, alias.name))))
         self.assertEqual(summary(result, registry)["local_policy"]["status"], "alias-protected")
+
+    def test_query_expiry_after_inventory_prevents_relations(self):
+        start = BootSample(UUID(int=1), 1)
+        samples = iter((start, start, BootSample(start.boot_id, 1+BUDGET_NS)))
+        with self.assertRaisesRegex(ValueError, "boot-clock-expired"):
+            query(A, Action.START, Selection(), discover=lambda: INV,
+                  relations=lambda *a: self.fail("Unexpected relations"),
+                  boot_reader=lambda: next(samples))
+
+    def test_query_boot_change_prevents_dynamic_inspection(self):
+        start = BootSample(UUID(int=1), 1)
+        samples = iter((start, start, start, BootSample(UUID(int=2), 2)))
+        with self.assertRaisesRegex(ValueError, "boot-identity-changed"):
+            query(A, Action.START, Selection(), discover=lambda: INV,
+                  relations=lambda *a: RelationReport((OBS,), ()),
+                  inspector=lambda *a, **k: self.fail("Unexpected inspection"),
+                  boot_reader=lambda: next(samples))
+
+    def test_query_expiry_after_dynamic_inspection(self):
+        start = BootSample(UUID(int=1), 1)
+        samples = iter((start, start, start, start, start,
+                        BootSample(start.boot_id, 1+BUDGET_NS)))
+        with self.assertRaisesRegex(ValueError, "boot-clock-expired"):
+            query(A, Action.START, Selection(), discover=lambda: INV,
+                  relations=lambda *a: RelationReport((OBS,), ()),
+                  inspector=lambda *a, **k: inspect(*a, **k, clock=lambda: 1,
+                                                    boot_reader=lambda: start),
+                  boot_reader=lambda: next(samples))
+
+    def test_query_missing_boot_prevents_discovery(self):
+        with self.assertRaisesRegex(ValueError, "boot-clock-unavailable"):
+            query(A, Action.START, Selection(), discover=lambda: self.fail("Unexpected discovery"),
+                  boot_reader=lambda: None)
+
+    def test_start_query_records_outer_window_without_disclosure(self):
+        start = BootSample(UUID(int=1), 1)
+        result = query(A, Action.START, Selection(), discover=lambda: INV,
+                       relations=lambda *a: RelationReport((OBS,), ()),
+                       inspector=lambda *a, **k: inspect(*a, **k, clock=lambda: 1,
+                                                        boot_reader=lambda: start),
+                       boot_reader=lambda: start)
+        self.assertEqual(result.query_boot_start, start)
+        self.assertEqual(result.query_boot_finish, start)
+        output = summary(result)
+        self.assertEqual(output["action"], "start")
+        self.assertFalse(output["safe_for_mutation"])
+        self.assertNotIn(str(start.boot_id), repr(output))
+        self.assertNotIn("query_boot_start", output)

@@ -5,7 +5,8 @@ from .inventory import discover_units
 from .relations import collect_relations, relation_arguments
 from .source_coverage import Selection
 from .dbus_context import Scope as BusScope
-from .local_inspection import inspect
+from .local_inspection import inspect, BUDGET_NS
+from .boot_clock import sample, interval_issues
 from .state_collector import arguments
 from .criticality import classify_systemd
 from .core import Resource
@@ -16,7 +17,7 @@ from dataclasses import replace
 
 
 def query(target, action, selection, *, discover=discover_units,
-          relations=collect_relations, inspector=inspect):
+          relations=collect_relations, inspector=inspect, boot_reader=sample):
     """Validate before I/O; never expand the explicitly selected relation batch."""
     if not isinstance(target, Node) or not isinstance(action, Action) or not isinstance(selection, Selection):
         raise ValueError("Invalid inspection request")
@@ -26,12 +27,27 @@ def query(target, action, selection, *, discover=discover_units,
     for node in selected:
         relation_arguments(node.scope, node.name)
         arguments(node)
+    started = boot_reader()
+
+    def check_window():
+        current = boot_reader()
+        issues = interval_issues(started, current, BUDGET_NS)
+        if issues:
+            raise ValueError("Inspection query: " + "; ".join(issues))
+        return current
+
+    check_window()
     inventory = discover()
+    check_window()
     report = relations(inventory, tuple((n.scope, n.name) for n in selected))
+    check_window()
     graph = consolidate(inventory, report)
     identity = next((o for o in report.observations
                      if o.scope is target.scope and o.requested == target.name), None)
+    check_window()
     result = inspector(graph, target, action, selection, identity_observation=identity)
+    finished = check_window()
+    result = replace(result, query_boot_start=started, query_boot_finish=finished)
     # Surface positive fundamental restrictions in both interfaces, without
     # claiming that a descriptive inspection is an operational plan.
     resource = Resource("systemd", target.scope, target.name)
