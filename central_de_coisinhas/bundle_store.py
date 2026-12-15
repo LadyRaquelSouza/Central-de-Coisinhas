@@ -59,6 +59,10 @@ class BundleStore:
         return record
 
     def load_reviewed(self, contract_id, revision, anchors, *, today):
+        return self.load_verified(contract_id, revision, anchors, today=today)[0]
+
+    def load_verified(self, contract_id, revision, anchors, *, today):
+        """Return review and contract decoded from the same verified bytes."""
         from .contract_bundle import prepare
         path = self.path(contract_id, revision)
         self.check_directories()
@@ -94,5 +98,7 @@ class BundleStore:
                 or record.key_sha256 != data["key_sha256"]
                 or record.artifact.contract_id != contract_id or record.artifact.revision != revision):
             raise ValueError("Stored bundle binding mismatch")
-        return BundleReview(record.artifact, record.manifest_sha256, record.signature_sha256,
-                            record.key_sha256, record.signer_id, reviewed_on)
+        from .contracts import decode_contract
+        return (BundleReview(record.artifact, record.manifest_sha256, record.signature_sha256,
+                             record.key_sha256, record.signer_id, reviewed_on),
+                decode_contract(parts[0]))
