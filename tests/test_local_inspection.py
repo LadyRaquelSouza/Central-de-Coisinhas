@@ -158,10 +158,17 @@ class LocalInspectionTests(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
     def test_deadline_at_final_tick_discards_collected_sources(self):
-        times = iter((1, 1, 1, 1, 1, 1 + BUDGET_NS))
-        result = self.run_inspection(Selection(pids=(42,)), clock=lambda: next(times),
+        # PID selection also enables membership collection. Explicitly supply
+        # all three readers and expire only on the final clock sample.
+        samples = []
+        def clock():
+            samples.append(None)
+            return 1 if len(samples) <= 7 else 1 + BUDGET_NS
+        result = self.run_inspection(Selection(pids=(42,)), clock=clock,
             tcp_reader=lambda *args, clock: TCP((), (), ()),
-            unix_reader=lambda *args, clock: UNIX((), (), ()))
+            unix_reader=lambda *args, clock: UNIX((), (), ()),
+            membership_reader=lambda *args, clock: MembershipBatch((), (), ()))
+        self.assertEqual(len(samples), 8)
         self.assertIsNone(result.context.tcp)
         self.assertIsNone(result.context.unix)
         self.assertIn("inspection-budget-exhausted", result.issues)
