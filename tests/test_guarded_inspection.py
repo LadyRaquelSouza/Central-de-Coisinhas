@@ -151,3 +151,21 @@ class GuardedInspectionTests(unittest.TestCase):
                 result = self.plan(self.report)
                 self.assertIn("inspection-review-"+reason, result.reason)
                 self.assertFalse(result.permitted)
+
+    def test_outer_window_expired_despite_recent_dynamic_collection(self):
+        start = BootSample(UUID(int=1), 1)
+        finish = BootSample(start.boot_id, 1+BUDGET_NS)
+        report = replace(self.report, boot_start=finish, boot_finish=finish,
+                         query_boot_start=start, query_boot_finish=finish)
+        with patch("central_de_coisinhas.guarded_planning.boot_sample", return_value=finish):
+            result = self.plan(report)
+        self.assertIn("inspection-review-query-boot-clock-expired", result.reason)
+        self.assertFalse(result.permitted)
+
+    def test_outer_window_does_not_enclose_dynamic_collection(self):
+        later = BootSample(UUID(int=1), 2)
+        report = replace(self.report, query_boot_start=later, query_boot_finish=later)
+        with patch("central_de_coisinhas.guarded_planning.boot_sample", return_value=later):
+            result = self.plan(report)
+        self.assertIn("inspection-review-query-boot-clock-regressed", result.reason)
+        self.assertFalse(result.permitted)
