@@ -1,4 +1,6 @@
+import os
 import unittest
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -93,3 +95,46 @@ class SelectionTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     store.select(first, (), today=TODAY, confirmed=True)
             self.assertFalse(store.path.exists())
+
+    def test_history_reads_and_publication_share_lock_directory_descriptor(self):
+        from central_de_coisinhas import contract_selection as module
+        from central_de_coisinhas.storage_lock import writer_lock
+
+        with TemporaryDirectory() as tmp:
+            store = SelectionStore({}, Path(tmp))
+            first = selection()
+            seen = []
+
+            @contextmanager
+            def recorded_lock(directory, name):
+                with writer_lock(directory, name) as fd:
+                    seen.append(fd)
+                    yield fd
+
+            def write(fd, name, raw):
+                self.assertEqual(fd, seen[0])
+                self.assertEqual(os.fstat(fd).st_ino, store.path.parent.stat().st_ino)
+                return real_write(fd, name, raw)
+
+            real_write = module.atomic_replace
+            with (patch("central_de_coisinhas.storage_lock.writer_lock", recorded_lock),
+                  patch.object(store, "revalidate", return_value=first),
+                  patch.object(store, "load", side_effect=AssertionError("reopened by path")),
+                  patch.object(store, "_load_at", wraps=store._load_at) as read,
+                  patch.object(module, "atomic_replace", side_effect=write) as publish):
+                self.assertEqual(store.select(first, (), today=TODAY, confirmed=True), first)
+                self.assertEqual([args.args for args in read.call_args_list], [(seen[0],), (seen[0],)])
+                publish.assert_called_once()
+            self.assertEqual(store.load(), (first,))
+
+    def test_store_refuses_unsafe_history_without_replacing_it(self):
+        with TemporaryDirectory() as tmp:
+            store = SelectionStore({}, Path(tmp))
+            store.path.parent.mkdir(mode=0o700, parents=True)
+            original = encode((selection(),))
+            store.path.write_bytes(original)
+            store.path.chmod(0o644)
+            with patch.object(store, "revalidate", return_value=selection(3)):
+                with self.assertRaises(PermissionError):
+                    store.select(selection(3), (), today=TODAY, confirmed=True)
+            self.assertEqual(store.path.read_bytes(), original)

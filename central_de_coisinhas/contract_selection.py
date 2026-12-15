@@ -2,13 +2,11 @@
 from dataclasses import dataclass
 from datetime import date
 import json
-import os
-import stat
-import tempfile
 from .contract_bundle import BundleReview
 from .contract_trust import Artifact
 from .contracts import fields, review_date
-from .registry import private_directory, registry_path, unique_object
+from .registry import registry_path, unique_object
+from .private_storage import atomic_replace, private_dir_fd, read_private
 from .bundle_store import BundleStore
 
 REQUIRED = ("garuda", "garuda-kde", "garuda-dr460nized")
@@ -104,18 +102,19 @@ class SelectionStore:
         self.path = registry_path(environment, home).parent / "selection-history.json"
         self.bundles = BundleStore(environment, home)
 
-    def load(self):
+    def _load_at(self, fd):
         try:
-            private_directory(self.path.parent)
-            fd = os.open(self.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            raw = read_private(fd, self.path.name, MAX_BYTES)
         except FileNotFoundError:
             return ()
-        with os.fdopen(fd, "rb") as handle:
-            info = os.fstat(handle.fileno())
-            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
-                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1):
-                raise PermissionError("Unsafe selection history")
-            return decode(handle.read(MAX_BYTES + 1))
+        return decode(raw)
+
+    def load(self):
+        try:
+            with private_dir_fd(self.path.parent) as fd:
+                return self._load_at(fd)
+        except FileNotFoundError:
+            return ()
 
     def revalidate(self, selection, anchors, *, today):
         if not isinstance(selection, Selection) or type(today) is not date:
@@ -131,38 +130,17 @@ class SelectionStore:
         if confirmed is not True:
             raise ValueError("Explicit selection required")
         from .storage_lock import writer_lock
-        with writer_lock(self.path.parent, ".selection.lock"):
-            return self._select_locked(selection, anchors, today=today)
-
-    def _select_locked(self, selection, anchors, *, today):
-        self.revalidate(selection, anchors, today=today)
-        history = self.load()
-        updated = advance(history, selection)
-        if updated == history:
-            return selection
-        raw = encode(updated)
-        private_directory(self.path.parent, create=True)
-        fd, temporary = tempfile.mkstemp(prefix=".selection-", dir=self.path.parent)
-        try:
-            with os.fdopen(fd, "wb") as handle:
-                os.fchmod(handle.fileno(), 0o600)
-                handle.write(raw)
-                handle.flush()
-                os.fsync(handle.fileno())
-            if self.load() != history:
+        with writer_lock(self.path.parent, ".selection.lock") as fd:
+            self.revalidate(selection, anchors, today=today)
+            history = self._load_at(fd)
+            updated = advance(history, selection)
+            if updated == history:
+                return selection
+            raw = encode(updated)
+            if self._load_at(fd) != history:
                 raise ValueError("Selection history changed")
-            os.replace(temporary, self.path)
-            dirfd = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-            try:
-                os.fsync(dirfd)
-            finally:
-                os.close(dirfd)
-        finally:
-            try:
-                os.unlink(temporary)
-            except FileNotFoundError:
-                pass
-        return selection
+            atomic_replace(fd, self.path.name, raw)
+            return selection
 
     def current(self, anchors, *, today):
         history = self.load()

@@ -12,3 +12,8 @@ Depois: executor restrito, integração GUI e validação real descartável. B01
 
 ## Auditoria A3.1
 Primitivas de armazenamento por descritor: percurso desde raiz com O_DIRECTORY/O_NOFOLLOW, validação de cada inode e criação relativa; leitura privada e substituição atômica relativa ao mesmo descritor do flock. Registro migrado integralmente; sete testes incluindo renomeação de diretório durante transação. Operação continua no inode original se renomeado, não garante que caminho nominal permaneça atual. Não é fronteira contra mesmo UID, root, alterações de montagem ou escritores não cooperantes. Outros stores ainda reabrem por caminho após validação; próximo A3.2 migrar seleção, bundles e documentos/contratos legados por incrementos. Sem executor.
+
+## Auditoria A3.2a — histórico de seleção
+A3.1 (#106) entrou na main após CI Python 3.11–3.14 e GUI smoke no combinado exato. A seleção agora lê, compara e publica o histórico pelo descritor retornado pelo lock; leitura isolada também usa percurso por descritores. Permanecem a confirmação explícita, revalidação dos bundles, formato e limites de histórico, recusa de regressões e `safe_for_mutation = False`. Dois testes adicionais: vínculo da transação com o descritor do lock e recusa de histórico sem permissão privada. Suíte local: 837 testes coletados, 836 aprovados e um omitido; CI da entrega ainda obrigatório.
+
+Isto não protege contra adulteração ou restauração pelo mesmo UID, nem migra a leitura/armazenamento dos bundles ou de contratos legados. Próxima etapa após CI e merge: A3.2b, migrar armazenamento de bundles preservando publicação create-only e revalidação, sem alterar confiança operacional.
