@@ -1,4 +1,6 @@
 import unittest
+from uuid import UUID
+from central_de_coisinhas.boot_clock import BootSample
 from dataclasses import replace
 from unittest.mock import patch
 from central_de_coisinhas.local_inspection import BUDGET_NS
@@ -24,7 +26,8 @@ OBS = Observation(RESOURCE, Runtime.ACTIVE, Startup.ENABLED, frozenset(Action))
 class GuardedInspectionTests(unittest.TestCase):
     def setUp(self):
         self.report = inspect(G, B, Action.STOP, Selection(),
-                              identity_observation=IDENTITY, clock=lambda: 1)
+                              identity_observation=IDENTITY, clock=lambda: 1,
+                              boot_reader=lambda: BootSample(UUID(int=1), 1))
 
     def plan(self, report, identity=IDENTITY, action=Action.STOP):
         return plan_guarded_action(OBS, action, identity_observation=identity,
@@ -138,3 +141,13 @@ class GuardedInspectionTests(unittest.TestCase):
         for result in results:
             self.assertFalse(result.permitted)
             self.assertIn("inspection-review-stale", result.reason)
+
+    def test_boot_clock_diagnostics(self):
+        for current, reason in ((BootSample(UUID(int=2), 2), "boot-identity-changed"),
+                                (BootSample(UUID(int=1), 0), "boot-clock-regressed"),
+                                (BootSample(UUID(int=1), 1+BUDGET_NS), "boot-clock-expired"),
+                                (None, "boot-clock-unavailable")):
+            with self.subTest(reason=reason), patch("central_de_coisinhas.guarded_planning.boot_sample", return_value=current):
+                result = self.plan(self.report)
+                self.assertIn("inspection-review-"+reason, result.reason)
+                self.assertFalse(result.permitted)

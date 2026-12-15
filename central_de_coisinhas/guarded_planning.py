@@ -15,6 +15,7 @@ from .relation_graph import Node
 from .local_inspection import Inspection, BUDGET_NS
 from .state_evidence import MAX_AGE_NS
 from time import monotonic_ns
+from .boot_clock import sample as boot_sample, interval_issues
 from .identity_binding import Binding
 from .criticality import classify_systemd
 from .action_criteria import review as review_criteria
@@ -99,6 +100,12 @@ def _inspection_reasons(resource, action, inspection, identity_observation):
         reasons.append("inspection-review-future")
     elif now - inspection.started_ns >= MAX_AGE_NS:
         reasons.append("inspection-review-stale")
+    # Check both the collected interval and its age at decision time.
+    current_boot = boot_sample()
+    for issue in (*interval_issues(inspection.boot_start, inspection.boot_finish, BUDGET_NS),
+                  *interval_issues(inspection.boot_finish, current_boot, MAX_AGE_NS),
+                  *interval_issues(inspection.boot_start, current_boot, MAX_AGE_NS)):
+        reasons.append("inspection-review-" + issue)
     # Positive impact is retained as a precaution even if evidence is stale.
     reasons.append("inspection-review-coverage-incomplete")
     if report.impact.affected:
