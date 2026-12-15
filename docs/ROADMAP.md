@@ -88,3 +88,6 @@ Matriz documental em REFERENCE_COVERAGE.md e contracts/research/coverage-matrix.
 
 ## Atualização 12J-A
 Modelo inicial de vínculo exato de artefato e revisão declarada submetido a revisão; dez testes. Autenticidade sempre falsa e nenhuma autorização. Ver CONTRACT_TRUST.md. Após CI e merge, 12J-B: manifesto estrito assinado, antes da verificação criptográfica. B01/B03 e validação real permanecem abertos.
+
+## Atualização 12J-B
+Manifesto v1 canônico e domínio de assinatura separado, vínculo de identidade, revisão, esquema e SHA-256. Doze testes; sem verificação criptográfica, âncoras ou autorização. Após CI e merge, 12J-C: seleção e verificação criptográfica com biblioteca mantida. B01/B03 e validação real abertos.
