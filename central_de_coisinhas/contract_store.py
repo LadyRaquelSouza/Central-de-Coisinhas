@@ -1,12 +1,12 @@
 """Private create-only contract import; selection never authorizes mutation."""
+from contextlib import ExitStack
 from dataclasses import dataclass
 import hashlib
 import os
 from pathlib import Path
-import stat
-import tempfile
 from .contracts import Contract, decode_contract, token, MAX_BYTES
-from .registry import private_directory, registry_path
+from .private_storage import atomic_create, private_dir_fd, read_private
+from .registry import registry_path
 from .environment import Environment
 
 
@@ -64,35 +64,33 @@ class ContractStore:
     def path(self, contract_id):
         return self.directory / (token(contract_id) + ".json")
 
-    def check_directories(self, create=False):
-        private_directory(self.directory.parent, create=create)
-        private_directory(self.directory, create=create)
-
-    def load(self, contract_id):
-        path = self.path(contract_id)
-        self.check_directories()
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-        with os.fdopen(fd, "rb") as handle:
-            info = os.fstat(handle.fileno())
-            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
-                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1):
-                raise PermissionError("Unsafe contract file")
-            result = inspect(handle.read(MAX_BYTES + 1))
+    def _load_from(self, directory, contract_id):
+        name = self.path(contract_id).name
+        result = inspect(read_private(directory, name, MAX_BYTES))
         if result.contract.contract_id != contract_id:
             raise ValueError("Contract identity mismatch")
         return result
 
+    def load(self, contract_id):
+        token(contract_id)
+        with private_dir_fd(self.directory, private_parent=True) as directory:
+            return self._load_from(directory, contract_id)
+
     def names(self):
-        try:
-            self.check_directories()
-        except FileNotFoundError:
-            return ()
-        names = []
-        for path in sorted(self.directory.iterdir()):
-            if path.suffix == ".json":
-                self.load(path.stem)
-                names.append(path.stem)
-        return tuple(names)
+        # Missing directory is an empty store; failures validating entries are not.
+        with ExitStack() as stack:
+            try:
+                directory = stack.enter_context(
+                    private_dir_fd(self.directory, private_parent=True))
+            except FileNotFoundError:
+                return ()
+            names = []
+            for entry in sorted(os.listdir(directory)):
+                path = Path(entry)
+                if path.suffix == ".json":
+                    self._load_from(directory, path.stem)
+                    names.append(path.stem)
+            return tuple(names)
 
     def import_confirmed(self, raw, reviewed: Inspection, *, confirmed=False):
         if confirmed is not True or not isinstance(reviewed, Inspection):
@@ -100,27 +98,9 @@ class ContractStore:
         candidate = inspect(raw)
         if candidate != reviewed:
             raise ValueError("Contract changed after inspection")
-        path = self.path(candidate.contract.contract_id)
-        self.check_directories(create=True)
-        fd, temporary = tempfile.mkstemp(prefix=".contract-", dir=self.directory)
-        try:
-            with os.fdopen(fd, "wb") as handle:
-                os.fchmod(handle.fileno(), 0o600)
-                handle.write(raw)
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.link(temporary, path)
-            os.unlink(temporary)
-            dirfd = os.open(self.directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-            try:
-                os.fsync(dirfd)
-            finally:
-                os.close(dirfd)
-        finally:
-            try:
-                os.unlink(temporary)
-            except FileNotFoundError:
-                pass
+        name = self.path(candidate.contract.contract_id).name
+        with private_dir_fd(self.directory, create=True, private_parent=True) as directory:
+            atomic_create(directory, name, raw)
         return candidate
 
     def select(self, contract_id, environment, *, reviewed_digest, confirmed=False):
