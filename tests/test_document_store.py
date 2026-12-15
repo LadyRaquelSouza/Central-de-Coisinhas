@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from central_de_coisinhas.core import Resource, Scope, Runtime
 from central_de_coisinhas.profiles import Desired, Profile, capture
 from central_de_coisinhas.document_store import DocumentStore, document_directory
@@ -135,3 +136,29 @@ class DocumentStoreTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.profiles.save(self.profile)
         self.assertEqual(list(config.iterdir()), [])
+
+    def test_listing_validates_entries_without_reopening_by_path(self):
+        self.profiles.save(self.profile)
+        with patch.object(self.profiles, "load", side_effect=AssertionError("reopened")):
+            self.assertEqual(self.profiles.names(), ("example",))
+        (self.profiles.directory / "example.json").write_bytes(b"bad")
+        with self.assertRaises(ValueError):
+            self.profiles.names()
+
+    def test_profile_comparison_uses_same_descriptor_as_publication(self):
+        from central_de_coisinhas import document_store
+        self.profiles.save(self.profile)
+        updated = Profile("example", (Desired(Resource("systemd", Scope.USER, "example.service"), Runtime.ACTIVE),))
+        with (patch.object(self.profiles, "_load_at", wraps=self.profiles._load_at) as read,
+              patch.object(document_store, "atomic_replace", wraps=document_store.atomic_replace) as write):
+            self.profiles.save(updated, replace=True, expected=self.profile)
+            self.assertEqual(read.call_args.args[0], write.call_args.args[0])
+            self.assertEqual(read.call_args.args[1], "example")
+        self.assertEqual(self.profiles.load("example"), updated)
+
+    def test_snapshot_create_refuses_nonprivate_parent(self):
+        self.snapshots.directory.parent.mkdir(parents=True, mode=0o755)
+        self.snapshots.directory.parent.chmod(0o755)
+        with self.assertRaises(PermissionError):
+            self.snapshots.save(self.snapshot)
+        self.assertFalse(self.snapshots.directory.exists())
