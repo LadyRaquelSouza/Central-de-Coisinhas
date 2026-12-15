@@ -95,3 +95,6 @@ Verificação Ed25519 por biblioteca cryptography, âncoras explícitas com esco
 
 ## Atualização 12J-D
 Revisão explícita de bundle e armazenamento privado create-only por revisão, com revalidação de assinatura ao carregar. Onze testes. Proveniência das âncoras, autenticidade do revisor, concorrência, histórico e seleção persistente pendentes; nenhuma autorização. Após CI e merge, 12J-E: histórico e proteção contra regressões. B01/B03 e validação real abertos.
+
+## Atualização 12J-E
+Histórico descritivo persistente de seleção, três camadas obrigatórias e rejeição de regressão relativa ao histórico íntegro. Doze testes. Não protege contra remoção/restauração do próprio histórico ou concorrência; âncoras, atualidade, compatibilidade e validação real pendentes. Após CI e merge, 12J-F integração diagnóstica; nenhum executor.
