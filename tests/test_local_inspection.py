@@ -110,3 +110,65 @@ class LocalInspectionTests(unittest.TestCase):
         self.assertGreater(result.finished_ns, result.started_ns)
         self.assertEqual(result.context.reviewed_ns, result.finished_ns)
         self.assertIn("inspection-sequential-not-atomic", result.issues)
+
+    def test_swallowed_budget_is_sticky(self):
+        def reader(*args, clock):
+            self.time += BUDGET_NS
+            try:
+                clock()
+            except Exception:
+                pass
+            return TCP((), (), ())
+        result = self.run_inspection(tcp_reader=reader)
+        self.assertIsNone(result.context.tcp)
+        self.assertIn("inspection-tcp-budget-exhausted", result.issues)
+        self.assertIn("inspection-unix-budget-skipped", result.issues)
+        self.assertEqual(self.calls, [])
+
+    def test_translated_budget_failure_stops_sources(self):
+        def reader(*args, clock):
+            self.time += BUDGET_NS
+            try:
+                clock()
+            except Exception:
+                raise OSError("collector failure")
+        result = self.run_inspection(tcp_reader=reader)
+        self.assertIn("inspection-tcp-budget-exhausted", result.issues)
+        self.assertEqual(self.calls, [])
+
+    def test_slow_io_failure_stops_sources(self):
+        def reader(*args, clock):
+            self.time += BUDGET_NS
+            raise OSError("slow failure")
+        result = self.run_inspection(tcp_reader=reader)
+        self.assertIn("inspection-tcp-budget-exhausted", result.issues)
+        self.assertEqual(self.calls, [])
+
+    def test_swallowed_clock_regression_remains_invalid(self):
+        def reader(*args, clock):
+            self.time = 0
+            try:
+                clock()
+            except ValueError:
+                pass
+            self.time = 2
+            return TCP((), (), ())
+        with self.assertRaises(ValueError):
+            self.run_inspection(tcp_reader=reader)
+        self.assertEqual(self.calls, [])
+
+    def test_deadline_at_final_tick_discards_collected_sources(self):
+        # PID selection also enables membership collection. Explicitly supply
+        # all three readers and expire only on the final clock sample.
+        samples = []
+        def clock():
+            samples.append(None)
+            return 1 if len(samples) <= 7 else 1 + BUDGET_NS
+        result = self.run_inspection(Selection(pids=(42,)), clock=clock,
+            tcp_reader=lambda *args, clock: TCP((), (), ()),
+            unix_reader=lambda *args, clock: UNIX((), (), ()),
+            membership_reader=lambda *args, clock: MembershipBatch((), (), ()))
+        self.assertEqual(len(samples), 8)
+        self.assertIsNone(result.context.tcp)
+        self.assertIsNone(result.context.unix)
+        self.assertIn("inspection-budget-exhausted", result.issues)

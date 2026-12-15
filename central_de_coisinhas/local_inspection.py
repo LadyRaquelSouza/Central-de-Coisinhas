@@ -33,7 +33,7 @@ class Inspection:
         return False
 
 
-class _BudgetExceeded(ValueError):
+class _BudgetExceeded(RuntimeError):
     pass
 
 
@@ -67,18 +67,26 @@ def inspect(graph: Graph, target: Node, action: Action, selection: Selection, *,
     issues = ["inspection-sequential-not-atomic", "inspection-clock-domain-unverified",
               "inspection-budget-not-hard-timeout", "inspection-selection-incomplete"]
     exhausted = False
+    clock_invalid = False
 
     def tick():
-        nonlocal last
+        nonlocal last, clock_invalid
+        if clock_invalid:
+            raise ValueError("Invalid or regressing clock")
         now = clock()
         if type(now) is not int or now < last:
+            clock_invalid = True
             raise ValueError("Invalid or regressing clock")
         last = now
         return now
 
     def bounded_clock():
+        nonlocal exhausted
+        if exhausted:
+            raise _BudgetExceeded("Inspection budget exhausted")
         now = tick()
         if now-started >= BUDGET_NS:
+            exhausted = True
             raise _BudgetExceeded("Inspection budget exhausted")
         return now
 
@@ -98,7 +106,17 @@ def inspect(graph: Graph, target: Node, action: Action, selection: Selection, *,
             exhausted = True
             issues.append("inspection-"+name+"-budget-exhausted")
         except (OSError, subprocess.SubprocessError):
-            issues.append("inspection-"+name+"-unavailable")
+            # A collector may translate a budget exception into an I/O failure.
+            # Recheck even on failure before admitting any later source.
+            if exhausted:
+                issues.append("inspection-"+name+"-budget-exhausted")
+            else:
+                try:
+                    bounded_clock()
+                except _BudgetExceeded:
+                    issues.append("inspection-"+name+"-budget-exhausted")
+                else:
+                    issues.append("inspection-"+name+"-unavailable")
         # ValueError from malformed reports or clock is not silently hidden.
         return None
 
@@ -110,6 +128,10 @@ def inspect(graph: Graph, target: Node, action: Action, selection: Selection, *,
                         selection.pids)
     units = collect("units", bool(selection.units), unit_reader, graph, selection.units)
     finished = tick()
+    if finished-started >= BUDGET_NS:
+        issues.append("inspection-budget-exhausted")
+        # A batch that reaches its ceiling is not a fresh combined observation.
+        tcp = unix = bus = processes = units = None
     context = communication_context.review(finished, tcp=tcp, unix=unix, bus=bus,
                                            processes=processes, units=units,
                                            declared=declared, selection=selection)
