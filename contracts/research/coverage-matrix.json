@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "classification": "research-coverage-not-authority",
+  "scope": "Garuda rolling KDE with Dr460nized configuration evidence",
+  "layers": [
+    {
+      "id": "garuda",
+      "revision": 2,
+      "schema_version": 2,
+      "protected_resources": [
+        {
+          "adapter": "systemd",
+          "scope": "system",
+          "identifier": "garuda-pacman-lock.service"
+        },
+        {
+          "adapter": "systemd",
+          "scope": "system",
+          "identifier": "garuda-pacman-snapshot-reject.service"
+        }
+      ],
+      "additional_dependencies_status": "unestablished"
+    },
+    {
+      "id": "garuda-kde",
+      "revision": 2,
+      "schema_version": 3,
+      "protected_resources": [
+        {
+          "adapter": "systemd",
+          "scope": "system",
+          "identifier": "plasmalogin.service"
+        },
+        {
+          "adapter": "systemd",
+          "scope": "user",
+          "identifier": "plasma-login-kwin_wayland.service"
+        },
+        {
+          "adapter": "systemd",
+          "scope": "user",
+          "identifier": "plasma-ksmserver.service"
+        },
+        {
+          "adapter": "systemd",
+          "scope": "user",
+          "identifier": "plasma-plasmashell.service"
+        },
+        {
+          "adapter": "systemd",
+          "scope": "system",
+          "identifier": "sddm.service"
+        },
+        {
+          "adapter": "systemd",
+          "scope": "user",
+          "identifier": "plasma-login.service"
+        },
+        {
+          "adapter": "xdg",
+          "scope": "user",
+          "identifier": "org.kde.plasmashell.desktop"
+        },
+        {
+          "adapter": "xdg",
+          "scope": "user",
+          "identifier": "org.kde.plasma-fallback-session-restore.desktop"
+        }
+      ],
+      "additional_dependencies_status": "unestablished"
+    },
+    {
+      "id": "garuda-dr460nized",
+      "revision": 2,
+      "schema_version": 2,
+      "protected_resources": [
+        {
+          "adapter": "systemd",
+          "scope": "system",
+          "identifier": "NetworkManager.service"
+        },
+        {
+          "adapter": "systemd",
+          "scope": "system",
+          "identifier": "systemd-oomd.service"
+        }
+      ],
+      "additional_dependencies_status": "unestablished"
+    }
+  ],
+  "topics": [
+    {
+      "id": "common-maintenance",
+      "state": "documented-partial",
+      "reference": "docs/GARUDA_RESEARCH.md#12d2-n-fontes-públicas-obtidas-por-git"
+    },
+    {
+      "id": "kde-login-session",
+      "state": "documented-partial",
+      "reference": "contracts/candidates/README.md"
+    },
+    {
+      "id": "profile-root-desktop",
+      "state": "documented-partial",
+      "reference": "contracts/research/dr460nized-profile.json"
+    },
+    {
+      "id": "profile-live-mhwd",
+      "state": "unverified",
+      "reference": "contracts/research/maintenance-reference-2026-12-14.json"
+    },
+    {
+      "id": "maintenance-autostart",
+      "state": "unverified"
+    },
+    {
+      "id": "build-conditions-and-transitive-dependencies",
+      "state": "unverified"
+    },
+    {
+      "id": "effective-local-dependencies-and-consumers",
+      "state": "unverified"
+    },
+    {
+      "id": "other-editions",
+      "state": "outside-initial-scope"
+    }
+  ],
+  "promotion_gates": [
+    "source-revision-and-semantic-review",
+    "scope-and-unresolved-component-review",
+    "authenticated-contract-and-review",
+    "mandatory-layer-selection-and-freshness",
+    "independent-protection-and-positive-action-evidence",
+    "controlled-real-linux-validation"
+  ],
+  "promotion_ready": false,
+  "safe_for_mutation": false
+}

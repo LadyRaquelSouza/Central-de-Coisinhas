@@ -26,3 +26,6 @@ A revisão dos registros existentes confirma que Live/Mhwd, resolução de depen
 
 ## 12D3-A
 Documentação pública reconfirmada para distinguir notificações, manutenção transacional e ambiente Live/Mhwd. Conteúdo fixado das listas ainda indisponível. Manter contratos candidatos; avançar em matriz explícita de cobertura e confiança sem inventar manifesto ou exigir inventário privado.
+
+## Atualização 12D3-B
+Matriz documental em REFERENCE_COVERAGE.md e contracts/research/coverage-matrix.json: 12 identidades candidatas em três camadas, lacunas explícitas e seis categorias de requisitos de promoção. Nenhuma nova verificação upstream, promoção ou autorização. Após CI e merge, iniciar 12J antecipada (modelo de confiança e autenticação), mantendo B01 aberto e validação real pendente.
