@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "classification": "public-reference-not-operational-authority",
+  "reviewed_on": "2026-12-14",
+  "sources": [
+    {
+      "url": "https://gitlab.com/garuda-linux/tools/iso-profiles",
+      "kind": "mutable-documentation",
+      "finding": "Live packages are intended for the live environment; Mhwd lists driver repository packages. Neither is proof of installed resources."
+    },
+    {
+      "url": "https://wiki.garudalinux.org/en/garuda-apps/system-maintenance/",
+      "kind": "mutable-documentation",
+      "finding": "Login tray helper provides maintenance warnings; updates require user action."
+    },
+    {
+      "url": "https://wiki.garudalinux.org/en/garuda-apps/snapper-tools/",
+      "kind": "mutable-documentation",
+      "finding": "Package changes trigger system snapshots; snapshot boot has transaction restrictions."
+    },
+    {
+      "url": "https://archlinux.org/packages/extra/x86_64/plasma-login-manager/files/",
+      "kind": "mutable-package-list",
+      "version": "6.8.4-1",
+      "finding": "Lists plasma-login-kwin_wayland.service in user scope."
+    }
+  ],
+  "unresolved": [
+    {
+      "revision": "760f824c1c8b1971112eeb6268762190eaa8e07c",
+      "paths": [
+        "shared/Packages-Live",
+        "shared/Packages-Mhwd",
+        "garuda/dr460nized/Packages-Live",
+        "garuda/dr460nized/Packages-Mhwd"
+      ],
+      "status": "not-verified",
+      "reason": "Raw shared files inaccessible; profile files and modes not established."
+    }
+  ],
+  "decisions": [
+    "Do not infer installed package membership from live or driver lists.",
+    "Separate notification helper from transaction and recovery infrastructure.",
+    "Do not infer unit dependencies or nonessential status from documentation.",
+    "No candidate promotion or new operational permission."
+  ],
+  "safe_for_mutation": false
+}
