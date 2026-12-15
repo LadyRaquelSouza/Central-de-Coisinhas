@@ -1,7 +1,10 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+from central_de_coisinhas.private_storage import private_dir_fd
 from central_de_coisinhas.contract_store import ContractStore, inspect, compatibility
 from central_de_coisinhas.environment import Distribution, Environment
 
@@ -93,3 +96,32 @@ class ContractStoreTests(unittest.TestCase):
     def test_path_traversal(self):
         with self.assertRaises(ValueError):
             self.store.load("../example")
+
+
+    def test_listing_validates_open_directory_without_reopening(self):
+        self.import_example()
+        observed = []
+        original = self.store._load_from
+        def check(directory, contract_id):
+            observed.append(os.fstat(directory).st_ino)
+            return original(directory, contract_id)
+        with (patch.object(self.store, "_load_from", side_effect=check),
+              patch("central_de_coisinhas.contract_store.private_dir_fd", wraps=private_dir_fd) as open_dir):
+            self.assertEqual(self.store.names(), ("example-linux",))
+            open_dir.assert_called_once_with(self.store.directory, private_parent=True)
+        self.assertEqual(observed, [self.store.directory.stat().st_ino])
+
+    def test_listing_does_not_treat_missing_entry_as_empty_store(self):
+        self.import_example()
+        with patch.object(self.store, "_load_from", side_effect=FileNotFoundError):
+            with self.assertRaises(FileNotFoundError):
+                self.store.names()
+
+    def test_store_rejects_parent_without_private_permissions(self):
+        self.import_example()
+        self.store.directory.parent.chmod(0o755)
+        for read in (self.store.names, lambda: self.store.load("example-linux")):
+            with self.assertRaises(PermissionError):
+                read()
+        with self.assertRaises(PermissionError):
+            self.import_example()
