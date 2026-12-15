@@ -34,7 +34,7 @@ class DBusOwnerTests(unittest.TestCase):
     def test_arguments(self):
         argv = owner_arguments(Scope.SYSTEM, A)
         self.assertEqual(argv[-3:], ("GetNameOwner", "s", A))
-        self.assertIn("--no-auto-start", argv)
+        self.assertIn("--auto-start=no", argv)
         self.assertIn("--allow-interactive-authorization=no", argv)
 
     def test_changed_owner(self):
