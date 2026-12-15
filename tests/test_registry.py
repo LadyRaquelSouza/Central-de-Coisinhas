@@ -57,7 +57,8 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(read_registry(self.path), registry)
         write_registry(self.path, Registry())
         self.assertEqual(read_registry(self.path), Registry())
-        self.assertEqual(list(self.path.parent.iterdir()), [self.path])
+        self.assertEqual(set(self.path.parent.iterdir()), {self.path, self.path.parent / '.registry.lock'})
+        self.assertEqual((self.path.parent / '.registry.lock').stat().st_mode & 0o777, 0o600)
 
     def test_refuse_insecure_file(self):
         write_registry(self.path, Registry())
