@@ -80,3 +80,6 @@ B02: intenção local exibida separadamente da autorização; registro encaminha
 
 ## Atualização 12D3-A
 B01: documentação de manutenção reconfirmada; listas fixadas Live/Mhwd inacessíveis, não inferir conteúdo. B03 continua bloqueador. Nenhuma alteração de proteção operacional.
+
+## Atualização 12D3-B
+Matriz documental em REFERENCE_COVERAGE.md e contracts/research/coverage-matrix.json: 12 identidades candidatas em três camadas, lacunas explícitas e seis categorias de requisitos de promoção. Nenhuma nova verificação upstream, promoção ou autorização. Após CI e merge, iniciar 12J antecipada (modelo de confiança e autenticação), mantendo B01 aberto e validação real pendente.
