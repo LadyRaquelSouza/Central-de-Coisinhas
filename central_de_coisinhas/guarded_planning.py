@@ -19,6 +19,7 @@ from .action_criteria import review as review_criteria
 from .registry import Registry, Registration
 from .action_criticality import Claim
 from datetime import datetime, timezone
+from .trust_diagnostics import planning_reasons
 
 
 def _context_reasons(environment, composition):
@@ -109,26 +110,26 @@ def _criteria_reasons(observation, action, registry, claims, identity, compositi
 
 def plan_guarded_action(observation: Observation, action: Action, *,
                         identity_observation=None, composition=None, environment=None,
-                        dynamic_review=None, inspection=None, registry=None, claims=()) -> Plan:
+                        dynamic_review=None, inspection=None, registry=None, claims=(), trust_diagnostic=None) -> Plan:
     if not isinstance(observation, Observation) or not isinstance(action, Action):
         raise ValueError("Invalid planning input")
     resource = observation.resource
     veto = evaluate_observed(resource, action, identity_observation, composition)
     # Explicit independent barrier: never convert a non-veto to authorization.
-    reasons = tuple(dict.fromkeys((*veto.reasons, *_context_reasons(environment, composition), *_dynamic_reasons(resource, action, dynamic_review), *_inspection_reasons(resource, action, inspection, identity_observation), *_criteria_reasons(observation, action, registry, claims, identity_observation, composition), "executor-not-available")))
+    reasons = tuple(dict.fromkeys((*veto.reasons, *_context_reasons(environment, composition), *planning_reasons(trust_diagnostic, composition), *_dynamic_reasons(resource, action, dynamic_review), *_inspection_reasons(resource, action, inspection, identity_observation), *_criteria_reasons(observation, action, registry, claims, identity_observation, composition), "executor-not-available")))
     return Plan(resource, action, observation, False, False,
                 resource.scope is Scope.SYSTEM, "; ".join(reasons))
 
 
 def plan_guarded_group(targets, action, observations, *, composition=None,
                        identity_observations=None, environment=None, dynamic_reviews=None, inspections=None,
-                       registry=None, claims=()) -> GroupPlan:
+                       registry=None, claims=(), trust_diagnostic=None) -> GroupPlan:
     if not isinstance(action, Action) or not isinstance(targets, tuple) or not targets:
         raise ValueError("Invalid group input")
     if any(not isinstance(r, Resource) for r in targets) or len(set(targets)) != len(targets):
         raise ValueError("Invalid targets")
     observed = _index(observations)
-    reasons = list(_context_reasons(environment, composition))
+    reasons = list((*_context_reasons(environment, composition), *planning_reasons(trust_diagnostic, composition)))
     for resource in targets:
         observation = observed.get(resource)
         if observation is None:
@@ -139,7 +140,7 @@ def plan_guarded_group(targets, action, observations, *, composition=None,
                                    composition=composition, environment=environment,
                                    dynamic_review=(dynamic_reviews or {}).get((resource, action)),
                                    inspection=(inspections or {}).get((resource, action)),
-                                   registry=registry, claims=claims)
+                                   registry=registry, claims=claims, trust_diagnostic=trust_diagnostic)
         reasons.append(resource.identifier + ": " + plan.reason)
     reasons.append("executor-not-available")
     return GroupPlan(False, (), "; ".join(dict.fromkeys(reasons)))
@@ -157,11 +158,11 @@ def _index(observations):
 def plan_guarded_profile(profile: Profile, observations: tuple[Observation, ...], *,
                          composition=None, identity_observations=None, environment=None,
                          dynamic_reviews=None, inspections=None,
-                         registry=None, claims=()) -> ProfilePlan:
+                         registry=None, claims=(), trust_diagnostic=None) -> ProfilePlan:
     if not isinstance(profile, Profile):
         raise ValueError("Invalid profile")
     observed = _index(observations)
-    reasons = list(_context_reasons(environment, composition))
+    reasons = list((*_context_reasons(environment, composition), *planning_reasons(trust_diagnostic, composition)))
     from .core import Runtime, Startup
     for desired in profile.entries:
         obs = observed.get(desired.resource)
@@ -179,7 +180,7 @@ def plan_guarded_profile(profile: Profile, observations: tuple[Observation, ...]
                                         composition=composition,
                                         identity_observations=identity_observations, environment=environment,
                                         dynamic_reviews=dynamic_reviews, inspections=inspections,
-                                        registry=registry, claims=claims)
+                                        registry=registry, claims=claims, trust_diagnostic=trust_diagnostic)
             reasons.append(result.reason)
     reasons.append("executor-not-available")
     return ProfilePlan(False, (), "; ".join(dict.fromkeys(reasons)))
