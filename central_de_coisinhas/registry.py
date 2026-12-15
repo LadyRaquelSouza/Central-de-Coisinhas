@@ -102,6 +102,22 @@ def registry_path(environment, home: Path) -> Path:
 
 
 def private_directory(path: Path, create=False):
+    # Check ancestors before creating anything. Root-owned sticky directories
+    # (e.g. /tmp) are allowed; other writable shared ancestors are rejected.
+    # This is a preflight, not a race-proof descriptor-relative traversal.
+    if not path.is_absolute() or ".." in path.parts:
+        raise ValueError("Unsafe storage path")
+    for ancestor in reversed(path.parents):
+        try:
+            entry = ancestor.lstat()
+        except FileNotFoundError:
+            if not create:
+                raise
+            continue
+        if (not stat.S_ISDIR(entry.st_mode) or entry.st_uid not in (0, os.getuid())
+                or (entry.st_mode & 0o022 and not
+                    (entry.st_uid == 0 and entry.st_mode & stat.S_ISVTX))):
+            raise PermissionError("Unsafe storage ancestor")
     if create:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.mkdir(mode=0o700, exist_ok=True)

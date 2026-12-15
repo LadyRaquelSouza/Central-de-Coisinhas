@@ -104,3 +104,6 @@ Diagnóstico consolidado de seleção, bundles verificados, composição e atual
 
 ## Auditoria pré-executor A
 Bloqueios consultivos Linux flock, não bloqueantes, em arquivos privados estáveis por registro e seleção. CLI/GUI usam transações de leitura-modificação-publicação; comparação de política esperada ocorre dentro do bloqueio. Seleção revalida e publica sob bloqueio. Oito testes de contenção e falhas. Não remover arquivos de lock durante uso. Escritores cooperantes apenas; não protege contra mesmo usuário malicioso, troca de ancestrais, rollback local ou escritores antigos. API de substituição integral sem expected continua disponível para uso explícito. Perfis e demais armazenamentos ainda requerem auditoria. Após CI e merge, revisar identidade, atualidade e orçamento de observações, sem habilitar executor.
+
+## Auditoria pré-executor A2
+Perfis serializados por flock e comparação opcional de documento esperado; preflight de ancestrais em armazenamento privado, quatro testes adicionais. Ainda não é percurso por descritores resistente a corrida nem proteção contra mesmo UID. Substituição integral explícita CLI/GUI mantida. Roteiro ampliado em PRE_EXECUTOR_AUDIT.md; próxima revisão deve completar segurança de caminhos por descritores antes de B. Sem executor.

@@ -22,7 +22,7 @@ def document_directory(environment, home: Path, kind: str) -> Path:
 
 
 class DocumentStore:
-    """One local writer for profile replacements; snapshots are create-only."""
+    """Cooperating profile writers; snapshots remain create-only."""
 
     def __init__(self, environment, home: Path, kind: str):
         self.directory = document_directory(environment, home, kind)
@@ -64,17 +64,28 @@ class DocumentStore:
                 names.append(path.stem)
         return tuple(names)
 
-    def save(self, document, *, replace=False):
+    def save(self, document, *, replace=False, expected=None):
         if not isinstance(document, self.expected) or type(replace) is not bool:
             raise ValueError("Invalid document or replacement flag")
         if replace and self.kind == "snapshot":
             raise ValueError("Snapshots cannot be replaced")
+        if expected is not None and (not replace or not isinstance(expected, Profile)
+                                     or expected.name != document.name):
+            raise ValueError("Invalid expected profile")
+        self._check_directories(create=True)
+        if self.kind == "profile":
+            from .storage_lock import writer_lock
+            with writer_lock(self.directory, ".documents.lock"):
+                return self._save_locked(document, replace, expected)
+        return self._save_locked(document, replace, expected)
+
+    def _save_locked(self, document, replace, expected):
         path = self._path(document.name)
         raw = encode_document(document)
-        self._check_directories(create=True)
         if replace:
-            # Explicit replacement requires a valid existing document.
-            self.load(document.name)
+            current = self.load(document.name)
+            if expected is not None and current != expected:
+                raise ValueError("Profile changed; reload")
         fd, temporary = tempfile.mkstemp(prefix=".document-", dir=self.directory)
         try:
             with os.fdopen(fd, "wb") as handle:
