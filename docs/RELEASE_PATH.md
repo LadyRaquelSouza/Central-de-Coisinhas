@@ -26,3 +26,6 @@ Após revisão deste PR documental, retomar 12F6-D: orquestração local de cons
 
 ## Revisão Marco I (12F6-F)
 CLI e GUI compartilham investigação explícita, resumo descritivo e restrições fundamentais positivas; GUI invalida resultado de seleção divergente. Encerramento continua desabilitado. O bloco de implementação está submetido a revisão final automatizada, não certificado em Linux real. Próxima trilha: 12D/E, revisão de fontes Garuda e modelo positivo de criticidade por recurso/ação, antes de confiança 12J e validação pré-executor. Estimativa restante por blocos da tabela, excluindo o primeiro: 27–52 PRs (referência intermediária ~40), sujeita a revisão. Não inferir percentual real por número de PRs.
+
+## Critério funcional reafirmado em 2026-12-15
+1.0 deve atender tanto economia de recursos quanto ativação sob demanda de ambientes cadastrados (ex.: Ateliê Editorial). Validar START e STOP com igual prioridade em CLI/GUI e fluxo de projetos: ação explícita, políticas por ação, dependências, recursos previamente ativos, falhas parciais, compartilhamento e recuperação sem inferir posse. ENABLE/DISABLE não se confundem com START/STOP. Não liberar operações por calendário nem substituir ensaios descartáveis e reais. Esta reafirmação não antecipa Focus ou executor nem garante integração específica sem conhecer os serviços reais.
