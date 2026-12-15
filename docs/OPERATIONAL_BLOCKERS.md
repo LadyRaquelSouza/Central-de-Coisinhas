@@ -107,3 +107,6 @@ Bloqueios consultivos Linux flock, não bloqueantes, em arquivos privados estáv
 
 ## Auditoria pré-executor A2
 Perfis serializados por flock e comparação opcional de documento esperado; preflight de ancestrais em armazenamento privado, quatro testes adicionais. Ainda não é percurso por descritores resistente a corrida nem proteção contra mesmo UID. Substituição integral explícita CLI/GUI mantida. Roteiro ampliado em PRE_EXECUTOR_AUDIT.md; próxima revisão deve completar segurança de caminhos por descritores antes de B. Sem executor.
+
+## Auditoria A3.1
+Primitivas de armazenamento por descritor: percurso desde raiz com O_DIRECTORY/O_NOFOLLOW, validação de cada inode e criação relativa; leitura privada e substituição atômica relativa ao mesmo descritor do flock. Registro migrado integralmente; sete testes incluindo renomeação de diretório durante transação. Operação continua no inode original se renomeado, não garante que caminho nominal permaneça atual. Não é fronteira contra mesmo UID, root, alterações de montagem ou escritores não cooperantes. Outros stores ainda reabrem por caminho após validação; próximo A3.2 migrar seleção, bundles e documentos/contratos legados por incrementos. Sem executor.

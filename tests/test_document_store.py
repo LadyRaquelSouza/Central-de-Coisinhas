@@ -124,7 +124,7 @@ class DocumentStoreTests(unittest.TestCase):
         target = self.home / "target"
         target.mkdir()
         (self.home / ".config").symlink_to(target, target_is_directory=True)
-        with self.assertRaises(PermissionError):
+        with self.assertRaises(OSError):
             self.profiles.save(self.profile)
         self.assertEqual(list(target.iterdir()), [])
 
