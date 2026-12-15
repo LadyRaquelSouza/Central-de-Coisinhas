@@ -91,3 +91,6 @@ Modelo inicial de vínculo exato de artefato e revisão declarada submetido a re
 
 ## Atualização 12J-B
 Manifesto v1 canônico e domínio de assinatura separado, vínculo de identidade, revisão, esquema e SHA-256. Doze testes; sem verificação criptográfica, âncoras ou autorização. Após CI e merge, 12J-C: seleção e verificação criptográfica com biblioteca mantida. B01/B03 e validação real abertos.
+
+## Atualização 12J-C
+Verificação Ed25519 por biblioteca cryptography, âncoras explícitas com escopo por contrato, assinatura e integridade separadas. Doze testes sintéticos, CI com dependência. Nenhuma chave de produção, proveniência de âncora ou autorização estabelecida. Após CI e merge, 12J-D: importação e revisão vinculadas; B01/B03 e validação real abertos.
