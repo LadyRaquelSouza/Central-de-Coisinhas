@@ -76,3 +76,6 @@ Edição explícita de política local e CLI submetidas a revisão. Após CI e m
 
 ## Atualização 12E2-E
 Editor visual de políticas submetido a revisão. Após CI e merge, integrar leitura efetiva do registro ao planejamento/avaliação; depois retomar pesquisa Garuda e confiança. Sem executor.
+
+## Atualização 12E2-F
+Leitura efetiva de políticas na investigação CLI/GUI e encaminhamento ao planejamento de documentos submetidos a revisão. Após CI e merge, retomar pesquisa Garuda 12D em fontes públicas fixadas e infraestrutura de confiança 12J. Validação real, concorrência do armazenamento e executor pendentes.

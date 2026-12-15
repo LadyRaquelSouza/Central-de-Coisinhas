@@ -74,3 +74,6 @@ B02: editor local exato e CLI, sem autorização operacional. Limites de escrito
 
 ## Atualização 12E2-E
 B02: editor Qt com confirmação, política exata e detecção de rascunho divergente sob escritor único. Leitura efetiva nos caminhos de avaliação e planejamento, concorrência e validação real pendentes.
+
+## Atualização 12E2-F
+B02: intenção local exibida separadamente da autorização; registro encaminhado a planejamento CLI de documentos, que continua sem observação atual. Três testes adicionais. B01/B03, revalidação, concorrência e validação real pendentes.

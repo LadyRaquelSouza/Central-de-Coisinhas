@@ -2,7 +2,8 @@ import unittest
 from unittest.mock import patch
 from central_de_coisinhas.cli import build_parser, main
 from central_de_coisinhas.cli_inspection import query, summary, handle_inspection
-from central_de_coisinhas.core import Scope, Action
+from central_de_coisinhas.core import Scope, Action, Resource, Policy
+from central_de_coisinhas.registry import Registry, Registration
 from central_de_coisinhas.relation_graph import Node
 from central_de_coisinhas.inventory import Inventory, Unit
 from central_de_coisinhas.relations import RelationReport, UnitRelations
@@ -58,7 +59,7 @@ class CliInspectionTests(unittest.TestCase):
                          relations=lambda *a: RelationReport((OBS,), ()),
                          inspector=lambda *a, **k: inspect(*a, **k, clock=lambda: 1))
         values = []
-        self.assertEqual(handle_inspection(args, values.append, reader=reader), 0)
+        self.assertEqual(handle_inspection(args, values.append, reader=reader, registry_reader=Registry), 0)
         self.assertFalse(values[0]["safe_for_mutation"])
 
     def test_invalid_pid(self):
@@ -100,3 +101,30 @@ class CliInspectionTests(unittest.TestCase):
         self.assertIn("fundamental:system-bus", output["issues"])
         self.assertEqual(output["operation_status"], "blocked")
         self.assertFalse(output["safe_for_mutation"])
+
+    def test_saved_policy_status(self):
+        result = query(A, Action.STOP, Selection(), discover=lambda: INV,
+                       relations=lambda *a: RelationReport((OBS,), ()),
+                       inspector=lambda *a, **k: inspect(*a, **k, clock=lambda: 1))
+        resource = Resource("systemd", A.scope, A.name)
+        for registry, status in (
+            (Registry(), "not-registered"),
+            (Registry((Registration(resource),)), "protected"),
+            (Registry((Registration(resource, Policy(frozenset((Action.START,)), False)),)), "action-not-allowed"),
+            (Registry((Registration(resource, Policy(frozenset((Action.STOP,)), False)),)), "local-intent-only"),
+        ):
+            output = summary(result, registry)
+            self.assertEqual(output["local_policy"]["status"], status)
+            self.assertFalse(output["safe_for_mutation"])
+            self.assertEqual(output["operation_status"], "blocked")
+
+    def test_alias_protection(self):
+        alias = Node(A.scope, "alias.service")
+        identity = UnitRelations(A.scope, A.name, A.name, (A.name, alias.name), "loaded", (), ())
+        result = query(A, Action.STOP, Selection(), discover=lambda: INV,
+                       relations=lambda *a: RelationReport((identity,), ()),
+                       inspector=lambda *a, **k: inspect(*a, **k, clock=lambda: 1))
+        registry = Registry((Registration(Resource("systemd", A.scope, A.name),
+                             Policy(frozenset((Action.STOP,)), False)),
+                             Registration(Resource("systemd", alias.scope, alias.name))))
+        self.assertEqual(summary(result, registry)["local_policy"]["status"], "alias-protected")

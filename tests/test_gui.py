@@ -253,7 +253,7 @@ class QtSmokeTests(unittest.TestCase):
         report = {"identity_consistent": True, "target": {"scope": "user", "name": "example.service"},
                   "coverage": [{"source": "tcp", "status": "not-inspected"}],
                   "units": [], "issues": ["synthetic-gap"], "safe_for_mutation": True}
-        with patch("central_de_coisinhas.gui_resources.inspect_query") as query:
+        with patch.object(ResourceBackend, "registry", return_value=__import__("central_de_coisinhas.registry", fromlist=["Registry"]).Registry()), patch("central_de_coisinhas.gui_resources.inspect_query") as query:
             with patch("central_de_coisinhas.gui_resources.summary", return_value=report):
                 result = ResourceBackend().assess_stop(resource)
         query.assert_called_once_with(target, Action.STOP, Selection(units=(target,)))
@@ -359,3 +359,12 @@ class QtSmokeTests(unittest.TestCase):
             self.assertFalse(page.stop_button.isEnabled())
         finally:
             window.close()
+
+    def test_assessment_local_policy_label(self):
+        from central_de_coisinhas.gui_resources import describe_assessment
+        result = {"identity_consistent": True, "target": {"scope": "user", "name": "example.service"},
+                  "coverage": [], "units": [], "issues": [],
+                  "local_policy": {"status": "local-intent-only", "locally_allowed": True}}
+        text = describe_assessment(result)
+        self.assertIn("intenção local favorável; sem autorização", text)
+        self.assertIn("Encerramento bloqueado", text)

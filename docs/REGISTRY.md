@@ -11,3 +11,6 @@ policy_edit.revise/save substitui política de um recurso já cadastrado, sem tr
 
 ## 12E2-E
 Editor Qt reutiliza policy_edit e compara política carregada com a atual antes de salvar, sob hipótese de escritor único. Não é compare-and-swap atômico entre processos; concorrência permanece pendente. Sem autorização operacional.
+
+## 12E2-F
+Inspeção CLI/GUI lê registro local sob demanda e distingue intenção local, proteção, ausência de cadastro, ação não permitida e proteção de alias observado. Não confere autoridade; ausência de identidade consistente bloqueia intenção favorável. CLI encaminha registro também a planos de documentos, ainda sem observações atuais. Sem alterações de serviços.
