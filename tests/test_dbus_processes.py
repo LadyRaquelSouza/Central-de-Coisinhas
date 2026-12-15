@@ -44,7 +44,7 @@ class DBusProcessTests(unittest.TestCase):
     def test_arguments(self):
         argv = pid_arguments(Scope.SYSTEM, ":1.42")
         self.assertEqual(argv[-3:], ("GetConnectionUnixProcessID", "s", ":1.42"))
-        self.assertIn("--no-auto-start", argv)
+        self.assertIn("--auto-start=no", argv)
         with self.assertRaises(ValueError):
             pid_arguments(Scope.SYSTEM, A)
 

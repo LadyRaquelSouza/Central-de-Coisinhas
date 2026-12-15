@@ -26,17 +26,39 @@ def arguments(scope, method):
     if not isinstance(scope, Scope) or method not in METHODS:
         raise ValueError("Unsupported driver query")
     return ("busctl", "--system" if scope is Scope.SYSTEM else "--user",
-            "--no-pager", "--no-auto-start", "--allow-interactive-authorization=no",
+            "--no-pager", "--auto-start=no", "--allow-interactive-authorization=no",
             "--json=short", "call", "org.freedesktop.DBus",
             "/org/freedesktop/DBus", "org.freedesktop.DBus", method)
 
 
 def run_query(argv, timeout):
     """Cap stdout while reading, rather than after unbounded capture."""
-    if not 0 < timeout <= TIMEOUT_NS / 1e9:
+    if type(timeout) not in (int, float) or not 0 < timeout <= TIMEOUT_NS / 1e9:
         raise ValueError("Invalid timeout")
+    # Accept only the exact driver calls constructed by this module and its
+    # owner/PID helpers. Do not expose a general subprocess runner.
+    from .dbus_context import valid_name, DRIVER
+    if not isinstance(argv, tuple) or len(argv) not in (11, 13):
+        raise ValueError("Invalid driver command")
+    scope = {"--system": Scope.SYSTEM, "--user": Scope.SESSION}.get(argv[1])
+    if scope is None or argv[:10] != arguments(scope, "GetId")[:10]:
+        raise ValueError("Invalid driver command")
+    method = argv[10]
+    if len(argv) == 11:
+        if method not in METHODS:
+            raise ValueError("Unsupported driver method")
+    elif (argv[11] != "s" or
+          not ((method == "GetNameOwner" and valid_name(argv[12]) and argv[12] != DRIVER)
+               or (method == "GetConnectionUnixProcessID" and valid_name(argv[12], True)))):
+        raise ValueError("Unsupported driver method or argument")
+    # Explicit busctl reply timeout complements the outer process deadline.
+    # Round down to whole microseconds; never send zero (default timeout).
+    micros = int(timeout * 1_000_000)
+    if micros < 1:
+        raise TimeoutError("Driver query budget exhausted")
+    command = (*argv[:2], "--timeout=" + str(micros) + "us", *argv[2:])
     deadline = monotonic_ns() + int(timeout * 1e9)
-    with subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                           stdin=subprocess.DEVNULL, shell=False) as child:
         try:
             chunks = bytearray()
@@ -55,6 +77,8 @@ def run_query(argv, timeout):
             remaining = (deadline-monotonic_ns()) / 1e9
             if remaining <= 0 or child.wait(timeout=remaining) != 0:
                 raise ValueError("Driver query failed")
+            if monotonic_ns() >= deadline:
+                raise TimeoutError("Driver query timed out")
             return bytes(chunks)
         finally:
             if child.poll() is None:

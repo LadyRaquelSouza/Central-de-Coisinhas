@@ -1,7 +1,7 @@
 import json
 import unittest
 from unittest.mock import patch
-from central_de_coisinhas.dbus_collector import collect, arguments, parse_reply, TIMEOUT_NS
+from central_de_coisinhas.dbus_collector import collect, arguments, parse_reply, TIMEOUT_NS, run_query
 from central_de_coisinhas.dbus_context import Scope
 
 NAME = "org.example.Alpha"
@@ -38,7 +38,7 @@ class DBusCollectorTests(unittest.TestCase):
         for scope, flag in ((Scope.SYSTEM, "--system"), (Scope.SESSION, "--user")):
             argv = arguments(scope, "GetId")
             self.assertIn(flag, argv)
-            self.assertIn("--no-auto-start", argv)
+            self.assertIn("--auto-start=no", argv)
             self.assertIn("--allow-interactive-authorization=no", argv)
         with self.assertRaises(ValueError):
             arguments(Scope.SYSTEM, "StartServiceByName")
@@ -94,3 +94,34 @@ class DBusCollectorTests(unittest.TestCase):
         def invalid(argv, timeout):
             return reply("as", ["bad"]) if argv[-1] == "ListNames" else runner(argv, timeout)
         self.assertIsNone(self.run_collect(runner=invalid).context)
+
+    def test_transport_rejects_non_driver_calls_before_spawn(self):
+        base = arguments(Scope.SYSTEM, "GetId")
+        for command in (base[:-1]+("StartServiceByName",),
+                        base[:3]+("--auto-start=yes",)+base[4:],
+                        base[:7]+("org.example.Other",)+base[8:],
+                        base[:-1]+("GetNameOwner", "s", "org.freedesktop.DBus"),
+                        base[:-1]+("GetConnectionUnixProcessID", "s", NAME),
+                        list(base)):
+            with self.subTest(command=command), patch("central_de_coisinhas.dbus_collector.subprocess.Popen") as spawn:
+                with self.assertRaises(ValueError):
+                    run_query(command, 1)
+                spawn.assert_not_called()
+
+    def test_transport_reply_timeout(self):
+        base = arguments(Scope.SYSTEM, "GetId")
+        with patch("central_de_coisinhas.dbus_collector.subprocess.Popen", side_effect=OSError("synthetic")) as spawn:
+            with self.assertRaises(OSError):
+                run_query(base, 0.125)
+            command = spawn.call_args.args[0]
+            self.assertEqual(command, (*base[:2], "--timeout=125000us", *base[2:]))
+            self.assertFalse(spawn.call_args.kwargs["shell"])
+
+    def test_transport_invalid_timeout(self):
+        with patch("central_de_coisinhas.dbus_collector.subprocess.Popen") as spawn:
+            for value in (True, 0, -1, 5, float("nan"), float("inf"), "1"):
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    run_query(arguments(Scope.SYSTEM, "GetId"), value)
+            with self.assertRaises(TimeoutError):
+                run_query(arguments(Scope.SYSTEM, "GetId"), 0.0000001)
+            spawn.assert_not_called()
