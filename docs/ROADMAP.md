@@ -82,3 +82,6 @@ Leitura efetiva de políticas na investigação CLI/GUI e encaminhamento ao plan
 
 ## Atualização 12D3-A
 12E2-F incorporada (#95). Pesquisa pública de manutenção e distinção Live/Mhwd registrada, sem promoção. Após CI e merge, matriz de cobertura e critérios de promoção; seguir infraestrutura de confiança 12J. Validação real pendente.
+
+## Atualização 12D3-B
+Matriz documental em REFERENCE_COVERAGE.md e contracts/research/coverage-matrix.json: 12 identidades candidatas em três camadas, lacunas explícitas e seis categorias de requisitos de promoção. Nenhuma nova verificação upstream, promoção ou autorização. Após CI e merge, iniciar 12J antecipada (modelo de confiança e autenticação), mantendo B01 aberto e validação real pendente.
