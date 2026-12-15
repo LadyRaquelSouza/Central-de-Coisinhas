@@ -1,6 +1,6 @@
 """Explicit local policy editing; configuration only, never service execution."""
 from .core import Policy, Resource
-from .registry import Registry, Registration, read_registry, write_registry
+from .registry import Registry, Registration, update_registry
 from .protection import FUNDAMENTAL
 from .xdg import valid_id
 
@@ -23,10 +23,10 @@ def revise(registry: Registry, resource: Resource, policy: Policy) -> Registry:
     return Registry(tuple(entry if e.resource == resource else e for e in registry.entries))
 
 
-def save(path, resource: Resource, policy: Policy) -> Registry:
-    """Reuse private single-writer storage. No automatic policy repair."""
-    current = read_registry(path)
-    updated = revise(current, resource, policy)
-    if updated != current:
-        write_registry(path, updated)
-    return updated
+def save(path, resource: Resource, policy: Policy, *, expected=None) -> Registry:
+    """Compare the GUI draft and update under the same writer lock."""
+    def transform(current):
+        if expected is not None and current.policy_for(resource) != expected:
+            raise ValueError("Policy changed; reload")
+        return revise(current, resource, policy)
+    return update_registry(path, transform)

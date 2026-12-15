@@ -99,7 +99,7 @@ def decode(raw):
 
 
 class SelectionStore:
-    """Single-writer local journal, not resistant to same-user rollback."""
+    """Cooperating writer journal, not resistant to same-user rollback."""
     def __init__(self, environment, home):
         self.path = registry_path(environment, home).parent / "selection-history.json"
         self.bundles = BundleStore(environment, home)
@@ -130,6 +130,11 @@ class SelectionStore:
     def select(self, selection, anchors, *, today, confirmed=False):
         if confirmed is not True:
             raise ValueError("Explicit selection required")
+        from .storage_lock import writer_lock
+        with writer_lock(self.path.parent, ".selection.lock"):
+            return self._select_locked(selection, anchors, today=today)
+
+    def _select_locked(self, selection, anchors, *, today):
         self.revalidate(selection, anchors, today=today)
         history = self.load()
         updated = advance(history, selection)

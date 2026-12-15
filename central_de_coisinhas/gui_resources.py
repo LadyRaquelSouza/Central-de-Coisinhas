@@ -12,7 +12,7 @@ from .protection import FUNDAMENTAL
 from .relation_graph import Node
 from .source_coverage import Selection
 from .cli_inspection import query as inspect_query, summary
-from .registry import Registration, registry_path, read_registry, write_registry
+from .registry import Registration, registry_path, read_registry, update_registry
 from .systemd import SystemdObserver
 from .xdg import config_roots, discover
 
@@ -27,7 +27,7 @@ class ResourceBackend:
 
     def register(self, resource):
         path = registry_path(self.environment, self.home)
-        write_registry(path, read_registry(path).register(resource))
+        update_registry(path, lambda registry: registry.register(resource))
         return "Cadastro criado. Protegido; nenhuma operação autorizada."
 
     def load_policy(self, resource):
@@ -38,10 +38,7 @@ class ResourceBackend:
         return entry.policy
 
     def update_policy(self, resource, policy, expected):
-        # Detect stale drafts within the existing single-writer assumption.
-        if self.load_policy(resource) != expected:
-            raise ValueError("Policy changed; reload")
-        save_policy(registry_path(self.environment, self.home), resource, policy)
+        save_policy(registry_path(self.environment, self.home), resource, policy, expected=expected)
         return "Política local salva. Nenhuma operação autorizada."
 
     def observe(self, resource):

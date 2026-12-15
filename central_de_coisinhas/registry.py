@@ -126,8 +126,30 @@ def read_registry(path: Path) -> Registry:
         return decode(handle.read(MAX_BYTES + 1))
 
 
-def write_registry(path: Path, registry: Registry):
-    """Atomic replacement for a single local writer; never repair permissions silently."""
+def write_registry(path: Path, registry: Registry, *, expected=None):
+    """Atomic replacement under advisory lock, optionally comparing a snapshot."""
+    from .storage_lock import writer_lock
+    with writer_lock(path.parent, ".registry.lock"):
+        if expected is not None and read_registry(path) != expected:
+            raise ValueError("Registry changed; reload")
+        _write_registry_locked(path, registry)
+
+
+def update_registry(path: Path, transform):
+    """Serialize read, transformation and publication for cooperating writers."""
+    from .storage_lock import writer_lock
+    with writer_lock(path.parent, ".registry.lock"):
+        current = read_registry(path)
+        updated = transform(current)
+        if not isinstance(updated, Registry):
+            raise ValueError("Invalid registry update")
+        if updated != current:
+            _write_registry_locked(path, updated)
+        return updated
+
+
+def _write_registry_locked(path: Path, registry: Registry):
+    """Publish while holding the registry writer lock."""
     raw = encode(registry)
     private_directory(path.parent, create=True)
     read_registry(path)  # Refuse invalid or unsafe existing files.

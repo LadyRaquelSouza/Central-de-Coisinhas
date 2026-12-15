@@ -3,7 +3,7 @@ from dataclasses import asdict
 import json
 from .core import Resource, Scope, Runtime, Startup, Action, Policy
 from .policy_edit import save as save_policy
-from .registry import read_registry, write_registry, registry_path
+from .registry import read_registry, update_registry, registry_path
 from .profiles import Desired, Profile, capture, encode_document
 from .guarded_planning import plan_guarded_profile, plan_guarded_restoration
 from .document_store import DocumentStore
@@ -44,8 +44,7 @@ def handle(args, environment, home, emit):
     path = registry_path(environment, home)
     if command == "register":
         resource = Resource(args.adapter, Scope(args.scope), args.identifier)
-        registry = read_registry(path).register(resource)
-        write_registry(path, registry)
+        update_registry(path, lambda registry: registry.register(resource))
         emit({"registered": asdict(resource), "protected": True})
         return 0
     if command == "policy-set":
