@@ -101,3 +101,6 @@ Histórico descritivo persistente de seleção, três camadas obrigatórias e re
 
 ## Atualização 12J-F
 Diagnóstico consolidado de seleção, bundles verificados, composição e atualidade; fronteira guarded recebe motivos adicionais sem dispensar bloqueios independentes. Sete testes, incluindo fluxo real com chave efêmera e três camadas. Sem interface CLI/GUI de provisionamento, âncoras de produção, autenticação de revisor, resistência a rollback local ou tempo confiável. B01/B03 permanecem abertos. Após CI e merge, iniciar auditoria pré-executor, priorizando lacunas de confiança e armazenamento; nenhuma mutação habilitada.
+
+## Auditoria pré-executor A
+Bloqueios consultivos Linux flock, não bloqueantes, em arquivos privados estáveis por registro e seleção. CLI/GUI usam transações de leitura-modificação-publicação; comparação de política esperada ocorre dentro do bloqueio. Seleção revalida e publica sob bloqueio. Oito testes de contenção e falhas. Não remover arquivos de lock durante uso. Escritores cooperantes apenas; não protege contra mesmo usuário malicioso, troca de ancestrais, rollback local ou escritores antigos. API de substituição integral sem expected continua disponível para uso explícito. Perfis e demais armazenamentos ainda requerem auditoria. Após CI e merge, revisar identidade, atualidade e orçamento de observações, sem habilitar executor.
