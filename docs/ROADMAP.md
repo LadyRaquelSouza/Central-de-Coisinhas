@@ -79,3 +79,6 @@ Editor visual de políticas submetido a revisão. Após CI e merge, integrar lei
 
 ## Atualização 12E2-F
 Leitura efetiva de políticas na investigação CLI/GUI e encaminhamento ao planejamento de documentos submetidos a revisão. Após CI e merge, retomar pesquisa Garuda 12D em fontes públicas fixadas e infraestrutura de confiança 12J. Validação real, concorrência do armazenamento e executor pendentes.
+
+## Atualização 12D3-A
+12E2-F incorporada (#95). Pesquisa pública de manutenção e distinção Live/Mhwd registrada, sem promoção. Após CI e merge, matriz de cobertura e critérios de promoção; seguir infraestrutura de confiança 12J. Validação real pendente.

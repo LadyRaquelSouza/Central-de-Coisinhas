@@ -77,3 +77,6 @@ B02: editor Qt com confirmação, política exata e detecção de rascunho diver
 
 ## Atualização 12E2-F
 B02: intenção local exibida separadamente da autorização; registro encaminhado a planejamento CLI de documentos, que continua sem observação atual. Três testes adicionais. B01/B03, revalidação, concorrência e validação real pendentes.
+
+## Atualização 12D3-A
+B01: documentação de manutenção reconfirmada; listas fixadas Live/Mhwd inacessíveis, não inferir conteúdo. B03 continua bloqueador. Nenhuma alteração de proteção operacional.

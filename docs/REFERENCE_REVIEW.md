@@ -23,3 +23,6 @@ Primeiro incremento 12E: modelo puro de decisão de veto obrigatório, independe
 
 ## Retomada após Marco I
 A revisão dos registros existentes confirma que Live/Mhwd, resolução de dependências e semântica do construtor ISO continuam não demonstradas. Não houve nova consulta upstream nesta entrega; não promover candidatos. Avançar independentemente no modelo de criticidade por ação e retomar pesquisa em revisão fixa quando os arquivos públicos estiverem acessíveis.
+
+## 12D3-A
+Documentação pública reconfirmada para distinguir notificações, manutenção transacional e ambiente Live/Mhwd. Conteúdo fixado das listas ainda indisponível. Manter contratos candidatos; avançar em matriz explícita de cobertura e confiança sem inventar manifesto ou exigir inventário privado.
