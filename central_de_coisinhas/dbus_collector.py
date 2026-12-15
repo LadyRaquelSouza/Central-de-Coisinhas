@@ -4,6 +4,7 @@ import json
 import os
 import selectors
 import subprocess
+from .command_origin import prepare
 from time import monotonic_ns
 from .dbus_context import Scope, Snapshot, Review, review, valid_bus_id, MAX_NAMES
 
@@ -57,9 +58,10 @@ def run_query(argv, timeout):
     if micros < 1:
         raise TimeoutError("Driver query budget exhausted")
     command = (*argv[:2], "--timeout=" + str(micros) + "us", *argv[2:])
+    command, env = prepare(command)
     deadline = monotonic_ns() + int(timeout * 1e9)
     with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                          stdin=subprocess.DEVNULL, shell=False) as child:
+                          stdin=subprocess.DEVNULL, shell=False, env=env, cwd="/") as child:
         try:
             chunks = bytearray()
             with selectors.DefaultSelector() as selector:
