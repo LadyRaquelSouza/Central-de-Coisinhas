@@ -1,4 +1,6 @@
 import unittest
+from uuid import UUID
+from central_de_coisinhas.boot_clock import BootSample
 from central_de_coisinhas.local_inspection import inspect, BUDGET_NS
 from central_de_coisinhas.core import Scope, Action
 from central_de_coisinhas.relation_graph import Node, Graph
@@ -31,6 +33,7 @@ class LocalInspectionTests(unittest.TestCase):
 
     def run_inspection(self, selection=S, **kwargs):
         options = dict(clock=lambda: self.time,
+                       boot_reader=lambda: BootSample(UUID(int=1), 1),
                        tcp_reader=self.reader("tcp", TCP((), (), ())),
                        unix_reader=self.reader("unix", UNIX((), (), ())),
                        bus_reader=self.reader("bus", Collection(BusScope.SYSTEM, "a"*32, (), (), ())),
@@ -172,3 +175,22 @@ class LocalInspectionTests(unittest.TestCase):
         self.assertIsNone(result.context.tcp)
         self.assertIsNone(result.context.unix)
         self.assertIn("inspection-budget-exhausted", result.issues)
+
+    def test_suspend_expiry_discards_dynamic_sources(self):
+        samples = iter((BootSample(UUID(int=1), 1),
+                        BootSample(UUID(int=1), 1+BUDGET_NS)))
+        result = self.run_inspection(boot_reader=lambda: next(samples))
+        self.assertIsNone(result.context.tcp)
+        self.assertIsNone(result.context.unix)
+        self.assertIn("inspection-boot-clock-expired", result.issues)
+
+    def test_boot_change_discards_dynamic_sources(self):
+        samples = iter((BootSample(UUID(int=1), 1), BootSample(UUID(int=2), 2)))
+        result = self.run_inspection(boot_reader=lambda: next(samples))
+        self.assertIsNone(result.context.tcp)
+        self.assertIn("inspection-boot-identity-changed", result.issues)
+
+    def test_missing_boot_sample_discards_dynamic_sources(self):
+        result = self.run_inspection(boot_reader=lambda: None)
+        self.assertIsNone(result.context.tcp)
+        self.assertIn("inspection-boot-clock-unavailable", result.issues)
