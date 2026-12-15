@@ -14,3 +14,6 @@ Editor Qt reutiliza policy_edit e compara política carregada com a atual antes 
 
 ## 12E2-F
 Inspeção CLI/GUI lê registro local sob demanda e distingue intenção local, proteção, ausência de cadastro, ação não permitida e proteção de alias observado. Não confere autoridade; ausência de identidade consistente bloqueia intenção favorável. CLI encaminha registro também a planos de documentos, ainda sem observações atuais. Sem alterações de serviços.
+
+## Auditoria pré-executor A
+Bloqueios consultivos Linux flock, não bloqueantes, em arquivos privados estáveis por registro e seleção. CLI/GUI usam transações de leitura-modificação-publicação; comparação de política esperada ocorre dentro do bloqueio. Seleção revalida e publica sob bloqueio. Oito testes de contenção e falhas. Não remover arquivos de lock durante uso. Escritores cooperantes apenas; não protege contra mesmo usuário malicioso, troca de ancestrais, rollback local ou escritores antigos. API de substituição integral sem expected continua disponível para uso explícito. Perfis e demais armazenamentos ainda requerem auditoria. Após CI e merge, revisar identidade, atualidade e orçamento de observações, sem habilitar executor.
