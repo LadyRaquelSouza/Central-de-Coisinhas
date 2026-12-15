@@ -3,9 +3,8 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
-import stat
-import tempfile
 from .core import Action, Policy, Resource, Scope
+from .private_storage import private_dir_fd, read_private, atomic_replace
 
 VERSION = 1
 MAX_BYTES = 1024 * 1024
@@ -102,88 +101,45 @@ def registry_path(environment, home: Path) -> Path:
 
 
 def private_directory(path: Path, create=False):
-    # Check ancestors before creating anything. Root-owned sticky directories
-    # (e.g. /tmp) are allowed; other writable shared ancestors are rejected.
-    # This is a preflight, not a race-proof descriptor-relative traversal.
-    if not path.is_absolute() or ".." in path.parts:
-        raise ValueError("Unsafe storage path")
-    for ancestor in reversed(path.parents):
-        try:
-            entry = ancestor.lstat()
-        except FileNotFoundError:
-            if not create:
-                raise
-            continue
-        if (not stat.S_ISDIR(entry.st_mode) or entry.st_uid not in (0, os.getuid())
-                or (entry.st_mode & 0o022 and not
-                    (entry.st_uid == 0 and entry.st_mode & stat.S_ISVTX))):
-            raise PermissionError("Unsafe storage ancestor")
-    if create:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.mkdir(mode=0o700, exist_ok=True)
-    info = path.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
-        raise PermissionError("Registry directory must be owned by user and mode 0700")
+    """Validate directory components; legacy callers still reopen by path."""
+    with private_dir_fd(path, create=create):
+        pass
+
+
+def _read_registry_at(fd, name):
+    try:
+        raw = read_private(fd, name, MAX_BYTES)
+    except FileNotFoundError:
+        return Registry()
+    return decode(raw)
 
 
 def read_registry(path: Path) -> Registry:
     try:
-        private_directory(path.parent)
+        with private_dir_fd(path.parent) as fd:
+            return _read_registry_at(fd, path.name)
     except FileNotFoundError:
         return Registry()
-    try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    except FileNotFoundError:
-        return Registry()
-    with os.fdopen(fd, "rb") as handle:
-        info = os.fstat(handle.fileno())
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1:
-            raise PermissionError("Registry must be a private regular file")
-        return decode(handle.read(MAX_BYTES + 1))
 
 
 def write_registry(path: Path, registry: Registry, *, expected=None):
-    """Atomic replacement under advisory lock, optionally comparing a snapshot."""
+    """Replace within the same directory descriptor as the writer lock."""
     from .storage_lock import writer_lock
-    with writer_lock(path.parent, ".registry.lock"):
-        if expected is not None and read_registry(path) != expected:
+    with writer_lock(path.parent, ".registry.lock") as fd:
+        current = _read_registry_at(fd, path.name)
+        if expected is not None and current != expected:
             raise ValueError("Registry changed; reload")
-        _write_registry_locked(path, registry)
+        atomic_replace(fd, path.name, encode(registry))
 
 
 def update_registry(path: Path, transform):
-    """Serialize read, transformation and publication for cooperating writers."""
+    """Serialize read, transformation and publication on one pinned directory."""
     from .storage_lock import writer_lock
-    with writer_lock(path.parent, ".registry.lock"):
-        current = read_registry(path)
+    with writer_lock(path.parent, ".registry.lock") as fd:
+        current = _read_registry_at(fd, path.name)
         updated = transform(current)
         if not isinstance(updated, Registry):
             raise ValueError("Invalid registry update")
         if updated != current:
-            _write_registry_locked(path, updated)
+            atomic_replace(fd, path.name, encode(updated))
         return updated
-
-
-def _write_registry_locked(path: Path, registry: Registry):
-    """Publish while holding the registry writer lock."""
-    raw = encode(registry)
-    private_directory(path.parent, create=True)
-    read_registry(path)  # Refuse invalid or unsafe existing files.
-    fd, name = tempfile.mkstemp(prefix=".registry-", dir=path.parent)
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            os.fchmod(handle.fileno(), 0o600)
-            handle.write(raw)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(name, path)
-        directory_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-        try:
-            os.fsync(directory_fd)
-        finally:
-            os.close(directory_fd)
-    finally:
-        try:
-            os.unlink(name)
-        except FileNotFoundError:
-            pass
