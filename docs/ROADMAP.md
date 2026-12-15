@@ -94,3 +94,6 @@ Manifesto v1 canônico e domínio de assinatura separado, vínculo de identidade
 
 ## Atualização 12J-C
 Verificação Ed25519 por biblioteca cryptography, âncoras explícitas com escopo por contrato, assinatura e integridade separadas. Doze testes sintéticos, CI com dependência. Nenhuma chave de produção, proveniência de âncora ou autorização estabelecida. Após CI e merge, 12J-D: importação e revisão vinculadas; B01/B03 e validação real abertos.
+
+## Atualização 12J-D
+Revisão explícita de bundle e armazenamento privado create-only por revisão, com revalidação de assinatura ao carregar. Onze testes. Proveniência das âncoras, autenticidade do revisor, concorrência, histórico e seleção persistente pendentes; nenhuma autorização. Após CI e merge, 12J-E: histórico e proteção contra regressões. B01/B03 e validação real abertos.
