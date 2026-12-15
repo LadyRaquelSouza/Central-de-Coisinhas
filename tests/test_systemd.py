@@ -81,10 +81,14 @@ class SystemdTests(unittest.TestCase):
             self.assertIs(obs.runtime, Runtime.UNAVAILABLE)
 
     def test_runner_uses_no_shell(self):
-        with patch("subprocess.run") as runner:
+        from central_de_coisinhas.command_origin import command_environment
+        with (patch("central_de_coisinhas.command_origin.command_path", return_value="/usr/bin/systemctl"),
+              patch("subprocess.run") as runner):
             runner.return_value.returncode = 0
             runner.return_value.stdout = "synthetic"
             argv = query_arguments(self.resource)
             self.assertEqual(run_query(argv), CommandResult(0, "synthetic"))
-            runner.assert_called_once_with(argv, capture_output=True, text=True,
-                                           timeout=10, check=False, shell=False)
+            runner.assert_called_once_with(("/usr/bin/systemctl", *argv[1:]),
+                                           capture_output=True, text=True, timeout=10,
+                                           check=False, shell=False, env=command_environment(),
+                                           cwd="/", stdin=subprocess.DEVNULL)

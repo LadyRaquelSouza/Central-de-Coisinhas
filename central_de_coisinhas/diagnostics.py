@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import os
 import subprocess
+from .command_origin import prepare
 import selectors
 import time
 from .core import Resource, Scope
@@ -14,9 +15,10 @@ TIMEOUT = 10
 
 def bounded_query(argv: tuple[str, ...]) -> CommandResult:
     """Cap bytes read from the child, not just bytes displayed."""
+    argv, env = prepare(argv)
     deadline = time.monotonic() + TIMEOUT
     with subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                          stdin=subprocess.DEVNULL, shell=False) as proc:
+                          stdin=subprocess.DEVNULL, shell=False, env=env, cwd="/") as proc:
         try:
             with selectors.DefaultSelector() as selector:
                 selector.register(proc.stdout, selectors.EVENT_READ)
