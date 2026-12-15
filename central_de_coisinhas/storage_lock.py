@@ -7,7 +7,7 @@ import stat
 
 @contextmanager
 def writer_lock(directory, name):
-    if name not in (".registry.lock", ".selection.lock"):
+    if name not in (".registry.lock", ".selection.lock", ".documents.lock"):
         raise ValueError("Unknown lock")
     from .registry import private_directory
     private_directory(directory, create=True)
