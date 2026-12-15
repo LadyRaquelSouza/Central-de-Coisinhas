@@ -98,3 +98,6 @@ Revisão explícita de bundle e armazenamento privado create-only por revisão, 
 
 ## Atualização 12J-E
 Histórico descritivo persistente de seleção, três camadas obrigatórias e rejeição de regressão relativa ao histórico íntegro. Doze testes. Não protege contra remoção/restauração do próprio histórico ou concorrência; âncoras, atualidade, compatibilidade e validação real pendentes. Após CI e merge, 12J-F integração diagnóstica; nenhum executor.
+
+## Atualização 12J-F
+Diagnóstico consolidado de seleção, bundles verificados, composição e atualidade; fronteira guarded recebe motivos adicionais sem dispensar bloqueios independentes. Sete testes, incluindo fluxo real com chave efêmera e três camadas. Sem interface CLI/GUI de provisionamento, âncoras de produção, autenticação de revisor, resistência a rollback local ou tempo confiável. B01/B03 permanecem abertos. Após CI e merge, iniciar auditoria pré-executor, priorizando lacunas de confiança e armazenamento; nenhuma mutação habilitada.

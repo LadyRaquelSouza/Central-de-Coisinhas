@@ -1,0 +1,64 @@
+"""Consolidated read-only diagnostics; no operational trust credential."""
+from dataclasses import dataclass
+from datetime import date
+from .contract_selection import SelectionStore
+from .contract_layers import compose, Composition
+from .context_review import review_context, MAX_REVIEW_AGE_DAYS
+from .environment import Environment
+
+BASELINE = ("anchor-provenance-unverified", "reviewer-authentication-unavailable",
+            "history-rollback-resistance-unavailable", "trusted-time-unavailable",
+            "reference-research-incomplete", "operational-trust-unestablished")
+
+
+@dataclass(frozen=True)
+class TrustDiagnostic:
+    selection_verified: bool
+    composition: Composition | None
+    issues: tuple[str, ...]
+
+    @property
+    def safe_for_mutation(self):
+        return False
+
+
+def diagnose(store, anchors, environment, *, today):
+    if (not isinstance(store, SelectionStore) or not isinstance(environment, Environment)
+            or type(today) is not date):
+        raise ValueError("Invalid trust diagnostic input")
+    issues = list(BASELINE)
+    try:
+        history = store.load()
+        if not history:
+            return TrustDiagnostic(False, None, (*BASELINE, "selection-unavailable"))
+        selected = history[-1]
+        contracts = []
+        for expected in selected.records:
+            record, contract = store.bundles.load_verified(
+                expected.artifact.contract_id, expected.artifact.revision, anchors, today=today)
+            if record != expected:
+                return TrustDiagnostic(False, None, (*BASELINE, "selection-binding-mismatch"))
+            contracts.append(contract)
+            if (today - record.reviewed_on).days > MAX_REVIEW_AGE_DAYS:
+                issues.append(record.artifact.contract_id + ":local-review-expired")
+        if store.load() != history:
+            return TrustDiagnostic(False, None, (*BASELINE, "selection-changed"))
+        composition = compose(contracts[0], contracts[1:], environment)
+        issues.extend(review_context(environment, composition, today=today).issues)
+    except (OSError, ValueError, UnicodeError, RecursionError):
+        return TrustDiagnostic(False, None, (*BASELINE, "selection-verification-failed"))
+    return TrustDiagnostic(True, composition, tuple(dict.fromkeys(issues)))
+
+
+def planning_reasons(diagnostic, composition):
+    """Caller diagnostics can add restrictions, never remove a baseline gate."""
+    if diagnostic is None:
+        return (*BASELINE, "trust-diagnostic-unavailable")
+    if not isinstance(diagnostic, TrustDiagnostic):
+        raise ValueError("Invalid trust diagnostic")
+    reasons = [*BASELINE, *diagnostic.issues]
+    if not diagnostic.selection_verified:
+        reasons.append("selection-unverified")
+    if composition is None or diagnostic.composition != composition:
+        reasons.append("trust-composition-mismatch")
+    return tuple(dict.fromkeys(reasons))
