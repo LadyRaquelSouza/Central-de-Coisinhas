@@ -130,3 +130,9 @@ Lenovo main 14998f6: socketpair_created, dump_complete, descriptor_scan_availabl
 
 ## E1.8e — par UNIX entre processos
 Após CI e merge, executar `python3 -m central_de_coisinhas.validation_unix_pair` sem sudo. Socketpair anônimo; passa somente um descritor ao filho Python próprio e fecha a cópia no pai. Usa unix_diag_correlation.inspect e unix_diag_peers.review; exige correspondência recíproca dos PIDs, descritores e inodes da fixture. Fecha sockets e encerra somente o filho criado, com timeouts. Sem arquivo de socket, payload ou identificadores na saída. Testes sintéticos; execução real pendente. Não autentica propriedade, consumo ou autorização. Nenhum gate liberado.
+
+## E1.8e — retorno real
+Lenovo main 9030166: socketpair_created, child_started, scan_available e pair_observed true. Par UNIX recíproco reconhecido no recorte; sem propriedade autenticada ou consumo.
+
+## E1.8f — consolidação passiva
+Após CI e merge, executar `python3 -m central_de_coisinhas.validation_communication` sem sudo. Seleção exclusiva do próprio PID; TCP, UNIX_DIAG e membership reais, revisão conjunta e cobertura explícita. Exige fontes disponíveis e cobertura parcial, preserva D-Bus/unidades/aplicação não inspecionados e relações declaradas indisponíveis. Não exige pares positivos nem correlaciona unidades nesta etapa. Sem sockets de aplicação criados, sem identificadores na saída. Testes sintéticos de cobertura e falha. Nenhum gate liberado.
