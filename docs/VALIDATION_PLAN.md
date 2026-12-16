@@ -82,3 +82,9 @@ Lenovo main d1fead7: quatro listas disponíveis. Sistema: 819 unidades, 440 serv
 
 ## E1.6 — relações reais minimizadas
 Após CI e merge, executar `python3 -m central_de_coisinhas.validation_relations` sem sudo. Reutiliza inventário e collect_relations para dois alvos canônicos já confirmados, apenas se listados; reporta contagens de aliases, arestas, propriedades ausentes e alvos fora do inventário, sem nomes. Exige correspondência de identidade e loaded; falha independente por escopo. Consultas separadas, não autenticadas, sem grafo completo nem prova de segurança. Não amplia Resource para escapes. Nenhum gate liberado.
+
+## E1.6 — retorno real
+Lenovo main c07e0d4: ambos alvos listados e observados; sistema 1 nome e 23 relações, usuário 2 nomes e 19 relações; zero propriedades ausentes e zero arestas para alvos fora do inventário em ambos. Quatro listas disponíveis. Aprovado no recorte, sem grafo integral ou autorização.
+
+## E1.7a — procfs e cgroup do próprio processo
+Após CI e merge, executar `python3 -m central_de_coisinhas.validation_process` sem sudo. Usa os coletores process_identity e cgroup_context exclusivamente com os.getpid(), sem enumerar processos alheios. Reporta três booleanos: observação de processo, associação ao cgroup unificado e correspondência de identidade entre amostras. Não publica PID, ticks, caminho ou erros brutos. Amostras separadas, sem prova de namespace, propriedade de unidade, consumo ou autorização. Correlação com unidades e demais coletores permanece pendente. Nenhum gate liberado.
