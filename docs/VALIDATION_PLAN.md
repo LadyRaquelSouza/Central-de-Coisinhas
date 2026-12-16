@@ -142,3 +142,9 @@ Lenovo main d9a170c: context_reviewed, coverage_preserved, membership_observed, 
 
 ## E1.9a — D-Bus e processo
 E1.2 validou consultas do driver, não o coletor de proprietário/PID. Após CI e merge, executar `python3 -m central_de_coisinhas.validation_dbus_process` sem sudo. Nome fixo org.freedesktop.systemd1 na sessão, consultas existentes sem auto-start, prazo total de 4s e amostras de identidade. Exige candidato recente para o nome selecionado; indisponibilidade não prova ausência. Apenas booleanos, sem identificadores. Correlação D-Bus/unidade e inspeção integrada CLI/GUI permanecem pendentes. Nenhum gate liberado.
+
+## E1.9a — retorno real
+Lenovo main 18c8a59: bus_observed e owner_process_observed true. Candidato de processo do barramento de sessão observado; sem propriedade autenticada.
+
+## E1.9b — D-Bus e unidade
+Após CI e merge, executar `python3 -m central_de_coisinhas.validation_dbus_unit` sem sudo. Escolha fixa do barramento de sistema org.freedesktop.systemd1, PID 1 e init.scope (já observado em E1.7c). Não assume que o barramento de sessão corresponda ao PID 1. Consulta sem ativação, inventário/relações/cgroup e revisão dbus_units; exige correspondência exata recente. Não enumera PIDs nem amplia seleção a partir de resposta do barramento. Saída booleana sem identificadores. Divergência ou permissão insuficiente não prova ausência. Nenhum gate liberado.
