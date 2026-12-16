@@ -157,3 +157,9 @@ Após CI e merge, executar `python3 -m central_de_coisinhas.validation_integrate
 
 ## E1.9c — diagnóstico e repetição
 Lenovo main a7fd1ae: quatro verificações positivas; sources_partial false. TCP indisponível 2/2, UNIX indisponível 1/1, ambos sem registros positivos; D-Bus, membership e unidades parciais sem falhas. Consulta manual confirmou EACCES em /proc/1/fd e leitura dos cabeçalhos /proc/1/net/{tcp,tcp6,unix}. Tabelas do namespace não provam associação ao PID. Repetir o mesmo comando após CI e merge: dois recortes independentes, PID 1 e próprio PID. Somente PermissionError observado separadamente permite exigir indisponibilidade integral de TCP/UNIX no primeiro; segundo exige cobertura parcial sem falhas. Demais fontes e veto exigidos em ambos. sources_partial passa a indicar cobertura esperada nos dois recortes, não disponibilidade universal; campos system_coverage_preserved e own_coverage_available explicitam resultados. Sem sudo, sem mudança nos coletores, sem gate liberado.
+
+## E1.9c — retorno real corrigido
+Lenovo main b3daf14: sete verificações true, incluindo system_coverage_preserved e own_coverage_available. Inspeção integrada aprovada no recorte; restrições preservadas.
+
+## E1.9d — paridade de apresentação
+Após CI e merge, executar `python3 -m central_de_coisinhas.validation_interfaces` no ambiente Python com PySide6 da GUI, sem sudo. Consulta real única com seleção padrão da avaliação GUI (unidade alvo systemd-journald.service), STOP hipotético, summary compartilhado e describe_assessment real. Registro vazio em memória, sem leitura de políticas pessoais. Verifica identidade, alvo, estados de cobertura, diagnósticos, política e bloqueio. Não compara snapshots independentes nem testa interação de widgets; esta permanece como complemento de validação visual. Nenhum gate liberado.
