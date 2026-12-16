@@ -124,3 +124,9 @@ Lenovo main f1dd67f: socketpair_created, table_observed, descriptor_scan_availab
 
 ## E1.8d — consulta UNIX_DIAG
 Após CI e merge, executar `python3 -m central_de_coisinhas.validation_unix_diag` sem sudo. Socketpair anônimo próprio; usa unix_diag_correlation.inspect com uma única consulta unix_diag_transport.collect limitada a 2s, 2 MiB, 256 datagramas e 8192 linhas. Exige dump completo e candidatos dos dois descritores/inodes da fixture. Sem caminhos, cookies, inodes ou PIDs na saída. Não troca namespace nem cria arquivos de socket. Revisão de pares entre processos permanece pendente. Nenhum gate liberado.
+
+## E1.8d — retorno real
+Lenovo main 14998f6: socketpair_created, dump_complete, descriptor_scan_available e both_candidates_observed true. Consulta estruturada e candidatos aprovados no recorte; sem prova de pares.
+
+## E1.8e — par UNIX entre processos
+Após CI e merge, executar `python3 -m central_de_coisinhas.validation_unix_pair` sem sudo. Socketpair anônimo; passa somente um descritor ao filho Python próprio e fecha a cópia no pai. Usa unix_diag_correlation.inspect e unix_diag_peers.review; exige correspondência recíproca dos PIDs, descritores e inodes da fixture. Fecha sockets e encerra somente o filho criado, com timeouts. Sem arquivo de socket, payload ou identificadores na saída. Testes sintéticos; execução real pendente. Não autentica propriedade, consumo ou autorização. Nenhum gate liberado.
