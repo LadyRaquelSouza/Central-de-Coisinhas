@@ -38,7 +38,9 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(len(parse_list(raw, True)), 6)
 
     def test_escaped_identity(self):
-        self.assertIn(r"example\\x2dname.device", parse_list(r"example\\x2dname.device static", True))
+        self.assertIn(r"example\x2dname.device", parse_list(r"example\x2dname.device static", True))
+        with self.assertRaises(ValueError):
+            parse_list(r"example\\x2dname.device static", True)
 
     def test_escape_tokens_preserve_literal_identity(self):
         from central_de_coisinhas.inventory import valid_unit
