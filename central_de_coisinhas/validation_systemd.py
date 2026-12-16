@@ -3,7 +3,7 @@ import json
 from .core import Resource, Scope, Runtime, Startup
 from .systemd import SystemdObserver
 
-TARGETS = (Resource("systemd", Scope.USER, "dbus.service"),
+TARGETS = (Resource("systemd", Scope.USER, "dbus-broker.service"),
            Resource("systemd", Scope.SYSTEM, "systemd-journald.service"))
 
 
@@ -25,7 +25,7 @@ def collect(*, observer=None):
                 "startup": Startup.UNAVAILABLE.value,
             }
     return {"schema": 1, "checks": checks, "safe_for_mutation": False,
-            "limitations": ["fixed targets only", "aliases may be rejected",
+            "limitations": ["fixed canonical targets only", "aliases may be rejected",
                             "no inventory or dependency proof",
                             "no authorization or mutation"]}
 

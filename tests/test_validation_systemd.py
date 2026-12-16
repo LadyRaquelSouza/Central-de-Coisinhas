@@ -4,6 +4,10 @@ from central_de_coisinhas.validation_systemd import collect, TARGETS
 
 
 class SystemdValidationTests(unittest.TestCase):
+    def test_canonical_reference_target(self):
+        self.assertEqual(TARGETS[0].identifier, "dbus-broker.service")
+        self.assertEqual(TARGETS[0].scope, Scope.USER)
+
     def test_fixed_targets_and_minimized_report(self):
         calls = []
         class Observer:
