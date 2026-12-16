@@ -1,6 +1,6 @@
 # C1.2 — Provisionamento independente de referências
 
-## Decisão proposta, sujeita à aprovação da mantenedora
+## Autoridade editorial aprovada; provisionamento ainda pendente
 
 Separar a autoridade editorial dos contratos da distribuição Linux: uma assinatura de contrato da Central não implica endosso do Garuda. Não atribuir chaves a terceiros sem evidência. Nenhuma chave de produção será gerada nesta etapa.
 
@@ -28,3 +28,10 @@ Separar a autoridade editorial dos contratos da distribuição Linux: uma assina
 A mantenedora deverá aprovar a autoridade, canal de distribuição, custódia, método de autenticação de revisão e política de recuperação. C2 pode desenvolver modelos e testes sintéticos sem essas decisões, mas não provisionar chaves reais. D deverá testar rejeição de referências ausentes, divergentes, revogadas e regressivas, inclusive em grupos e perfis. E deverá verificar evidências reais antes de qualquer habilitação.
 
 Esta etapa é deliberadamente documental: não existe ainda fonte independente autenticada, e inventar um indicador booleano de confiança não resolveria essa ausência.
+
+
+## E2.4a — decisão editorial de 2026-12-16
+
+A mantenedora Raquel aprovou explicitamente, em conversa de desenvolvimento, o modelo em que ela detém a autoridade editorial inicial dos contratos da Central, com possibilidade de delegação futura explícita e delimitada. Colaboradores e agentes de IA podem pesquisar, elaborar e revisar propostas, mas não recebem autoridade autônoma para assinar contratos de produção. Aprovação editorial não equivale a autorização de operação cotidiana nem a endosso upstream.
+
+Este registro documenta a decisão humana de governança; não constitui autenticação criptográfica da identidade, delegação efetiva, referência provisionada ou aprovação de qualquer contrato específico. Permanecem pendentes canal independente de distribuição, custódia, autenticação da revisão, recuperação, validade e resistência a rollback. Nenhuma chave gerada. Próxima decisão: distribuição independente de referências públicas. B01–B10 permanecem abertos.
