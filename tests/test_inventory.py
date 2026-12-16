@@ -38,7 +38,25 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(len(parse_list(raw, True)), 6)
 
     def test_escaped_identity(self):
-        self.assertIn(r"example\\x2dname.device", parse_list(r"example\\x2dname.device static", True))
+        self.assertIn(r"example\x2dname.device", parse_list(r"example\x2dname.device static", True))
+        with self.assertRaises(ValueError):
+            parse_list(r"example\\x2dname.device static", True)
+
+    def test_escape_tokens_preserve_literal_identity(self):
+        from central_de_coisinhas.inventory import valid_unit
+        from central_de_coisinhas.relations import relation_arguments
+        escaped = r"example\x2dname@autostart.service"
+        plain = "example-name@autostart.service"
+        rows = parse_list(f"{escaped} static\n{plain} static\n", True)
+        self.assertEqual(set(rows), {escaped, plain})
+        self.assertEqual(relation_arguments(Scope.USER, escaped)[-2:], ("--", escaped))
+        for name in (r"example\q.service", r"example\x2.service",
+                     r"example\xzz.service", r"example\.service",
+                     "a" * 248 + r"\x2d.service"):
+            with self.subTest(name=name):
+                self.assertFalse(valid_unit(name))
+                with self.assertRaises(ValueError):
+                    relation_arguments(Scope.USER, name)
 
     def test_arguments_read_only(self):
         for scope in Scope:
