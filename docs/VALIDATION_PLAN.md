@@ -88,3 +88,9 @@ Lenovo main c07e0d4: ambos alvos listados e observados; sistema 1 nome e 23 rela
 
 ## E1.7a — procfs e cgroup do próprio processo
 Após CI e merge, executar `python3 -m central_de_coisinhas.validation_process` sem sudo. Usa os coletores process_identity e cgroup_context exclusivamente com os.getpid(), sem enumerar processos alheios. Reporta três booleanos: observação de processo, associação ao cgroup unificado e correspondência de identidade entre amostras. Não publica PID, ticks, caminho ou erros brutos. Amostras separadas, sem prova de namespace, propriedade de unidade, consumo ou autorização. Correlação com unidades e demais coletores permanece pendente. Nenhum gate liberado.
+
+## E1.7a — retorno real
+Lenovo main 84b541e: process_observed, membership_observed e identity_matches true. Aprovado para o próprio processo, sem prova de propriedade ou consumo.
+
+## E1.7b — cgroups de unidades
+Após CI e merge, executar `python3 -m central_de_coisinhas.validation_unit_cgroups` sem sudo. Reutiliza inventário, relações, consolidação e coletor de cgroups para os dois alvos canônicos já observados. Exige identidade canônica no grafo, rejeita conflitos e verifica correspondência da observação. Reporta apenas booleanos por escopo, sem caminhos. Não correlaciona processos, não mede consumo, não autentica identidade nem autoriza mutação. Nenhum gate liberado.
