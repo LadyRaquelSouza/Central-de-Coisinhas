@@ -57,3 +57,25 @@ A receita copia etc e usr e instala o hook em /usr/share/libalpm/hooks/80-dr460n
 Revisão do registro local contracts/research/dr460nized-profile.json, derivado de leitura mediada em 760f824c1c8b1971112eeb6268762190eaa8e07c: NetworkManager e systemd-oomd constam dos sete nomes enable_systemd; disable_systemd vazio; plasmalogin declarado. Isso sustenta a origem documental das duas restrições preventivas existentes, não prova estado real ou necessidade universal. KERNEL, KERNEL-headers, condição extra e referências relativas continuam sem resolução integral. Não houve nova leitura upstream do perfil; modos, Live/Mhwd e semântica do construtor permanecem pendentes.
 
 Próxima E2.3: consolidar as lacunas das três camadas e priorizar evidência faltante antes de promoção. Nenhuma alteração de contrato, chave ou proteção; B01–B10 abertos.
+
+
+## E2.3a — matriz de lacunas e recorte de promoção
+
+Consolidação de E2.2a–c e REFERENCE_COVERAGE, sem nova consulta upstream. Prioridades propostas para revisão humana, não dispensa de critérios anteriores. Separar promoção de contrato, suporte de plataforma e autorização de recurso/ação: nenhuma implica automaticamente a seguinte.
+
+| Lacuna | Evidência disponível | Evidência exigida antes de promoção no recorte |
+|---|---|---|
+| Garuda comum | Receita histórica, unidades em leitura mediada | Insumos correspondentes, integridade, definições, script install, condições e vínculo ao pacote |
+| KDE | Listas de arquivos e versões registradas | Artefatos versionados autenticados, conteúdo e condições systemd/XDG, alternativas e aplicação de proteção |
+| Dr460nized | Receita histórica e perfil parcial mediado | Insumos, hook e script, modos, inclusões, condições e semântica do perfil |
+| Seleção de camada | Identidades declaradas e observações E1 | Evidência positiva de configuração compatível, sem inferir ISO original |
+| Dependências e cobertura | Relações declaradas vazias, investigação parcial | Limites por recurso/ação, relações relevantes e veto diante de incerteza |
+| Confiança | Infraestrutura sintética A–D | Autoridade, referência independente, revisão autenticada, validade, recuperação e resistência a rollback |
+
+Live/Mhwd e dependências transitivas continuam lacunas explícitas. Investigar se afetam o ambiente instalado e as ações pretendidas antes de propor exclusão; não declarar irrelevância por nome ou ausência observada. Outras edições, distros e desktops, suporte genérico a qualquer aplicativo e monitor residente obrigatório não integram o objetivo inicial. Não exigir catálogo exaustivo de todos os pacotes como substituto de evidência específica; não dispensar análise das dependências relevantes. Nenhum critério de promoção de REFERENCE_COVERAGE é revogado.
+
+## Próximos incrementos propostos
+
+E2.3b: definir procedimento reproduzível de obtenção e revisão de artefatos públicos fixados, sem executar receitas, instalar pacotes ou compartilhar inventário particular. Distinguir checksum, assinatura de pacote, autoria upstream e revisão editorial. Se fonte inacessível, registrar impedimento e alternativa; não fabricar confirmação. E2.4: decisões humanas de ANCHOR_PROVISIONING podem ser discutidas independentemente da obtenção dos artefatos, mas não provisionar confiança enquanto requisitos pendentes.
+
+E3 deverá avaliar separadamente operações de leitura, inicialização e encerramento, inclusive projetos próprios e recursos compartilhados. Nenhuma redução de gates, promoção de contrato, geração de chave ou executor. B01–B10 abertos.
