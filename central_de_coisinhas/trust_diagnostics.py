@@ -6,10 +6,12 @@ from .contract_layers import compose, Composition
 from .context_review import review_context, MAX_REVIEW_AGE_DAYS
 from .environment import Environment
 from .anchor_provenance import review as review_anchors
+from .key_lifecycle import review as review_lifecycle
 
 BASELINE = ("anchor-provenance-unverified", "reviewer-authentication-unavailable",
             "history-rollback-resistance-unavailable", "trusted-time-unavailable",
-            "reference-research-incomplete", "operational-trust-unestablished")
+            "reference-research-incomplete", "key-lifecycle-provenance-unverified",
+            "operational-trust-unestablished")
 
 
 @dataclass(frozen=True)
@@ -23,7 +25,7 @@ class TrustDiagnostic:
         return False
 
 
-def diagnose(store, anchors, environment, *, today, anchor_references=()):
+def diagnose(store, anchors, environment, *, today, anchor_references=(), key_validity=()):
     if (not isinstance(store, SelectionStore) or not isinstance(environment, Environment)
             or type(today) is not date):
         raise ValueError("Invalid trust diagnostic input")
@@ -34,6 +36,10 @@ def diagnose(store, anchors, environment, *, today, anchor_references=()):
         # References are optional for legacy descriptive verification; a supplied
         # mismatch must never be presented as successful selection verification.
         if anchor_references and not anchor_review.matches:
+            return TrustDiagnostic(False, None, tuple(dict.fromkeys(issues)))
+        lifecycle = review_lifecycle(anchors, key_validity, today=today)
+        issues.extend(lifecycle.issues)
+        if key_validity and not lifecycle.eligible:
             return TrustDiagnostic(False, None, tuple(dict.fromkeys(issues)))
         history = store.load()
         if not history:
