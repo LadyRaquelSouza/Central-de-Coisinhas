@@ -44,6 +44,8 @@ FUNDAMENTAL = (
     Protection(Resource("systemd", Scope.SYSTEM, "dbus.service"), "system-bus"),
     Protection(Resource("systemd", Scope.SYSTEM, "dbus.socket"), "system-bus"),
     Protection(Resource("systemd", Scope.USER, "dbus.service"), "session-bus"),
+    Protection(Resource("systemd", Scope.USER, "dbus-broker.service"), "session-bus"),
+    Protection(Resource("systemd", Scope.SYSTEM, "dbus-broker.service"), "system-bus"),
     Protection(Resource("systemd", Scope.USER, "dbus.socket"), "session-bus"),
     Protection(Resource("systemd", Scope.SYSTEM, "systemd-logind.service"), "session-management"),
     Protection(Resource("systemd", Scope.SYSTEM, "systemd-udevd.service"), "device-management"),
