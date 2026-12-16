@@ -100,3 +100,9 @@ Lenovo: ambos escopos listed, identity_observed e cgroup_observed true, listas d
 
 ## E1.7c — correlação contextual
 Após CI e merge, executar `python3 -m central_de_coisinhas.validation_correlation` sem sudo. Escolha fixa PID 1 e init.scope do sistema, sem enumerar processos nem iniciar unidades. Usa inventário, relações, grafo, coletores e correlate existentes; exige correspondência exata recente. Apenas booleanos, sem caminhos ou ticks. A associação esperada depende do namespace e da plataforma; indisponibilidade ou divergência não prova ausência. Sem propriedade autenticada, consumo ou autorização. Nenhum gate liberado.
+
+## E1.7c — retorno real
+Lenovo: listed, unit_observed, process_observed e exact_match true; listas disponíveis. Correspondência contextual PID 1/init.scope aprovada no recorte, sem prova de propriedade ou consumo.
+
+## E1.8a — leitura TCP local
+Após CI e merge, executar `python3 -m central_de_coisinhas.validation_tcp` sem sudo. Usa tcp_endpoints.collect e tcp_correlation.inspect com o próprio PID, tabelas do namespace IPv4/IPv6 e leitura de descritores. Reporta disponibilidade por família, não endereços, portas, inodes ou PIDs. Não cria conexões. Scan disponível mesmo sem candidatos não prova associação positiva nem ausência de comunicação. Ensaio positivo de pares permanece pendente. Nenhum gate liberado.
