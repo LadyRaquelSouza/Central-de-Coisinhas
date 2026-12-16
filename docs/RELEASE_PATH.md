@@ -29,3 +29,6 @@ CLI e GUI compartilham investigação explícita, resumo descritivo e restriçõ
 
 ## Critério funcional reafirmado em 2026-12-15
 1.0 deve atender tanto economia de recursos quanto ativação sob demanda de ambientes cadastrados (ex.: Ateliê Editorial). Validar START e STOP com igual prioridade em CLI/GUI e fluxo de projetos: ação explícita, políticas por ação, dependências, recursos previamente ativos, falhas parciais, compartilhamento e recuperação sem inferir posse. ENABLE/DISABLE não se confundem com START/STOP. Não liberar operações por calendário nem substituir ensaios descartáveis e reais. Esta reafirmação não antecipa Focus ou executor nem garante integração específica sem conhecer os serviços reais.
+
+## Auditoria E — consolidação
+D2 (#125) integrada após CI e GUI aprovados. [VALIDATION_PLAN.md](VALIDATION_PLAN.md) consolida B01–B10, prioridade funcional e sequência E1–E3. Lenovo como referência; inicializadores e serviços próprios, START/STOP equivalentes, sem monitor residente obrigatório. Preflight manual opcional somente leitura. Próxima E1: kit de validação local; E2 decisões de confiança; E3 avaliação de evidências. Nenhum bloqueador operacional encerrado, nenhuma chave real ou executor. Entrega documental, CI pendente.
