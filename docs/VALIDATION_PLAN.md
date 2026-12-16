@@ -136,3 +136,9 @@ Lenovo main 9030166: socketpair_created, child_started, scan_available e pair_ob
 
 ## E1.8f — consolidação passiva
 Após CI e merge, executar `python3 -m central_de_coisinhas.validation_communication` sem sudo. Seleção exclusiva do próprio PID; TCP, UNIX_DIAG e membership reais, revisão conjunta e cobertura explícita. Exige fontes disponíveis e cobertura parcial, preserva D-Bus/unidades/aplicação não inspecionados e relações declaradas indisponíveis. Não exige pares positivos nem correlaciona unidades nesta etapa. Sem sockets de aplicação criados, sem identificadores na saída. Testes sintéticos de cobertura e falha. Nenhum gate liberado.
+
+## E1.8f — retorno real
+Lenovo main d9a170c: context_reviewed, coverage_preserved, membership_observed, tcp_available, unix_available e unselected_sources_preserved true. E1.8 concluída no recorte; atribuição conjunta a unidades não validada.
+
+## E1.9a — D-Bus e processo
+E1.2 validou consultas do driver, não o coletor de proprietário/PID. Após CI e merge, executar `python3 -m central_de_coisinhas.validation_dbus_process` sem sudo. Nome fixo org.freedesktop.systemd1 na sessão, consultas existentes sem auto-start, prazo total de 4s e amostras de identidade. Exige candidato recente para o nome selecionado; indisponibilidade não prova ausência. Apenas booleanos, sem identificadores. Correlação D-Bus/unidade e inspeção integrada CLI/GUI permanecem pendentes. Nenhum gate liberado.
