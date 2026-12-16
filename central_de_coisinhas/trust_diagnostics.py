@@ -5,6 +5,7 @@ from .contract_selection import SelectionStore
 from .contract_layers import compose, Composition
 from .context_review import review_context, MAX_REVIEW_AGE_DAYS
 from .environment import Environment
+from .anchor_provenance import review as review_anchors
 
 BASELINE = ("anchor-provenance-unverified", "reviewer-authentication-unavailable",
             "history-rollback-resistance-unavailable", "trusted-time-unavailable",
@@ -22,31 +23,37 @@ class TrustDiagnostic:
         return False
 
 
-def diagnose(store, anchors, environment, *, today):
+def diagnose(store, anchors, environment, *, today, anchor_references=()):
     if (not isinstance(store, SelectionStore) or not isinstance(environment, Environment)
             or type(today) is not date):
         raise ValueError("Invalid trust diagnostic input")
     issues = list(BASELINE)
     try:
+        anchor_review = review_anchors(anchors, anchor_references, today=today)
+        issues.extend(anchor_review.issues)
+        # References are optional for legacy descriptive verification; a supplied
+        # mismatch must never be presented as successful selection verification.
+        if anchor_references and not anchor_review.matches:
+            return TrustDiagnostic(False, None, tuple(dict.fromkeys(issues)))
         history = store.load()
         if not history:
-            return TrustDiagnostic(False, None, (*BASELINE, "selection-unavailable"))
+            return TrustDiagnostic(False, None, (*dict.fromkeys(issues), "selection-unavailable"))
         selected = history[-1]
         contracts = []
         for expected in selected.records:
             record, contract = store.bundles.load_verified(
                 expected.artifact.contract_id, expected.artifact.revision, anchors, today=today)
             if record != expected:
-                return TrustDiagnostic(False, None, (*BASELINE, "selection-binding-mismatch"))
+                return TrustDiagnostic(False, None, (*dict.fromkeys(issues), "selection-binding-mismatch"))
             contracts.append(contract)
             if (today - record.reviewed_on).days > MAX_REVIEW_AGE_DAYS:
                 issues.append(record.artifact.contract_id + ":local-review-expired")
         if store.load() != history:
-            return TrustDiagnostic(False, None, (*BASELINE, "selection-changed"))
+            return TrustDiagnostic(False, None, (*dict.fromkeys(issues), "selection-changed"))
         composition = compose(contracts[0], contracts[1:], environment)
         issues.extend(review_context(environment, composition, today=today).issues)
     except (OSError, ValueError, UnicodeError, RecursionError):
-        return TrustDiagnostic(False, None, (*BASELINE, "selection-verification-failed"))
+        return TrustDiagnostic(False, None, (*dict.fromkeys(issues), "selection-verification-failed"))
     return TrustDiagnostic(True, composition, tuple(dict.fromkeys(issues)))
 
 

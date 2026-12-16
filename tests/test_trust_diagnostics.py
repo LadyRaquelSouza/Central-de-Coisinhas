@@ -1,4 +1,6 @@
 import unittest
+from hashlib import sha256
+from central_de_coisinhas.anchor_provenance import AnchorReference
 from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -86,3 +88,24 @@ class TrustDiagnosticTests(unittest.TestCase):
         self.assertFalse(plan.permitted)
         self.assertIn("operational-trust-unestablished", plan.reason)
         self.assertIn("executor-not-available", plan.reason)
+
+    def test_reference_mismatch_blocks_selection(self):
+        self.select()
+        anchor = self.anchors[0]
+        reference = AnchorReference(anchor.signer_id, "0"*64, anchor.contract_ids, TODAY)
+        result = diagnose(self.store, self.anchors, ENV, today=TODAY,
+                          anchor_references=(reference,))
+        self.assertFalse(result.selection_verified)
+        self.assertIsNone(result.composition)
+        self.assertIn("anchor-fingerprint-mismatch", result.issues)
+
+    def test_matching_reference_retains_all_baseline_gates(self):
+        self.select()
+        anchor = self.anchors[0]
+        reference = AnchorReference(anchor.signer_id, sha256(anchor.public_key).hexdigest(),
+                                    anchor.contract_ids, TODAY)
+        result = diagnose(self.store, self.anchors, ENV, today=TODAY,
+                          anchor_references=(reference,))
+        self.assertTrue(result.selection_verified)
+        self.assertFalse(result.safe_for_mutation)
+        self.assertTrue(set(BASELINE) <= set(result.issues))
