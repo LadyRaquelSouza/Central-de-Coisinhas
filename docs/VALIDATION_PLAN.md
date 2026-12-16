@@ -169,3 +169,24 @@ Lenovo main 5bb6d95: coverage_preserved, diagnostics_preserved, identity_preserv
 
 ## E1.9e — complemento visual antes do encerramento
 Após CI e merge, abrir `python3 -m central_de_coisinhas.gui` no ambiente habitual, sem sudo. Em Recursos, selecionar Systemd, Sistema, systemd-journald.service; clicar somente Avaliar encerramento. Confirmar conclusão, identidade e alvo exibidos, cobertura e limitações visíveis, Encerrar serviço desabilitado antes e depois. Alterar identificador para systemd-logind.service sem avaliar novamente; confirmar limpeza da avaliação anterior e botão Encerrar serviço desabilitado. Fechar a janela. Não cadastrar, editar política ou tentar encerrar serviços. A GUI lê registro local normalmente; não compartilhar conteúdo de políticas, unidades privadas ou diagnósticos crus, apenas resultados booleanos relatados. Não exige identidade de snapshots independentes. Revisão de encerramento E1 após retorno; B01–B10 permanecem abertos, E2/E3 e 12G não iniciados.
+
+## E1.9e — retorno visual real
+Lenovo main 8da038b: mantenedora relatou avaliações concluídas de journald e, adicionalmente, logind, identidades canônicas consistentes, cobertura de unidades e relações declaradas parcial, demais fontes não investigadas. Proteções específicas system-journal e session-management e executor-not-available apresentados. Confirmou separadamente botão de encerramento desabilitado e invalidação automática ao trocar identificador. Não persistir saída bruta. Evidência visual relatada, não observação independente.
+
+## Encerramento E1 — revisão do recorte
+E1.1–E1.9e cumpridas no recorte local previsto, sujeito à revisão e CI deste PR. E1.3 e E1.9c exigiram diagnóstico e repetição; não apagar os resultados iniciais. E1.4 foram correções preventivas e testes de leitura, não autorização. E1.8 inclui fixtures TCP IPv4 e UNIX próprias, não tráfego de aplicações reais. Nenhuma evidência autentica propriedade, consumo, ausência de dependência ou autorização. Não generalizar para outras plataformas.
+
+| Bloqueador | Evidência E1 | Pendência operacional |
+|---|---|---|
+| B01 | Plataforma e unidades de referência observadas | Revisão de fontes e contratos |
+| B02 | Veto e proteções específicas exibidos | Evidência positiva autenticada por ação |
+| B03 | Nenhuma autoridade provisionada | Decisões humanas, custódia, recuperação, tempo e rollback |
+| B04 | Identidades e preflight locais | Origem autenticada e revalidação operacional |
+| B05 | Processos e cgroups correlacionados | Domínio e atualidade autenticados na fronteira |
+| B06 | Cobertura parcial e restrições de acesso preservadas | Limites por ação e evidência de consumo |
+| B07 | Resumo e GUI STOP, invalidação visual | Paridade integral START/STOP e revisão de entradas |
+| B08 | ABI e fixtures locais selecionadas | Corridas, jobs e ensaios descartáveis |
+| B09 | Veto preservado, botão desabilitado | Auditoria de entradas e gates antes do executor |
+| B10 | Evidências documentadas | Manutenção autenticada de contratos |
+
+E1 encerrável como validação descritiva após merge, B01–B10 abertos. Próxima E2: revisar contratos candidatos e apresentar decisões de ANCHOR_PROVISIONING à mantenedora; não presumir aprovação, gerar chaves reais ou habilitar mutações. E3 e 12G continuam posteriores. Melhoria futura de UX: agrupar e traduzir diagnósticos com detalhes expansíveis e códigos técnicos preservados; não ocultar limitações ou proteções. Não alterar GUI nesta entrega.
