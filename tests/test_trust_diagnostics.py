@@ -1,4 +1,6 @@
 import unittest
+from central_de_coisinhas.key_history import HistoryEvidence, Revocation
+from central_de_coisinhas.key_rotation import Rotation
 from central_de_coisinhas.key_lifecycle import KeyValidity
 from hashlib import sha256
 from central_de_coisinhas.anchor_provenance import AnchorReference
@@ -134,3 +136,34 @@ class TrustDiagnosticTests(unittest.TestCase):
                            key_validity=(policy,))
         self.assertFalse(expired.selection_verified)
         self.assertIn("key-expired", expired.issues)
+
+    def test_history_binding(self):
+        self.select()
+        anchor = self.anchors[0]
+        policy = KeyValidity(anchor.signer_id, sha256(anchor.public_key).hexdigest(),
+                             TODAY, TODAY+timedelta(days=2))
+        old = replace(policy, key_sha256="0"*64, valid_from=TODAY-timedelta(days=1))
+        events = (Revocation(old), Rotation(replace(old, revoked=True), policy))
+        evidence = HistoryEvidence(old, events[:1], events)
+        result = diagnose(self.store, self.anchors, ENV, today=TODAY,
+                          key_validity=(policy,), key_histories=(evidence,))
+        self.assertTrue(result.selection_verified)
+        self.assertFalse(result.safe_for_mutation)
+        for histories in ((), (replace(evidence, proposed=()),),
+                          (HistoryEvidence(policy, (), (Revocation(policy),)),),
+                          (evidence, evidence)):
+            with self.subTest(histories=histories):
+                result = diagnose(self.store, self.anchors, ENV, today=TODAY,
+                                  key_validity=(policy,), key_histories=histories)
+                self.assertFalse(result.selection_verified)
+                self.assertIn("key-history-binding-failed", result.issues)
+
+    def test_history_without_policy_rejected(self):
+        self.select()
+        anchor = self.anchors[0]
+        policy = KeyValidity(anchor.signer_id, sha256(anchor.public_key).hexdigest(),
+                             TODAY, TODAY+timedelta(days=2))
+        result = diagnose(self.store, self.anchors, ENV, today=TODAY,
+                          key_histories=(HistoryEvidence(policy, (), ()),))
+        self.assertFalse(result.selection_verified)
+        self.assertIn("key-history-binding-failed", result.issues)

@@ -7,6 +7,7 @@ from .context_review import review_context, MAX_REVIEW_AGE_DAYS
 from .environment import Environment
 from .anchor_provenance import review as review_anchors
 from .key_lifecycle import review as review_lifecycle
+from .key_history import bind_histories
 
 BASELINE = ("anchor-provenance-unverified", "reviewer-authentication-unavailable",
             "history-rollback-resistance-unavailable", "trusted-time-unavailable",
@@ -25,7 +26,7 @@ class TrustDiagnostic:
         return False
 
 
-def diagnose(store, anchors, environment, *, today, anchor_references=(), key_validity=()):
+def diagnose(store, anchors, environment, *, today, anchor_references=(), key_validity=(), key_histories=None):
     if (not isinstance(store, SelectionStore) or not isinstance(environment, Environment)
             or type(today) is not date):
         raise ValueError("Invalid trust diagnostic input")
@@ -41,6 +42,13 @@ def diagnose(store, anchors, environment, *, today, anchor_references=(), key_va
         issues.extend(lifecycle.issues)
         if key_validity and not lifecycle.eligible:
             return TrustDiagnostic(False, None, tuple(dict.fromkeys(issues)))
+        if key_histories is None:
+            issues.append("key-history-unavailable")
+        else:
+            try:
+                bind_histories(key_validity, key_histories)
+            except ValueError:
+                return TrustDiagnostic(False, None, (*dict.fromkeys(issues), "key-history-binding-failed"))
         history = store.load()
         if not history:
             return TrustDiagnostic(False, None, (*dict.fromkeys(issues), "selection-unavailable"))

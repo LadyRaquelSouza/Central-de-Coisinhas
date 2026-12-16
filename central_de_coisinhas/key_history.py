@@ -39,3 +39,31 @@ def extend(initial, previous, proposed):
     if len(proposed) < len(previous) or proposed[:len(previous)] != previous:
         raise ValueError("Lifecycle history regression")
     return current
+
+
+@dataclass(frozen=True)
+class HistoryEvidence:
+    initial: KeyValidity
+    retained: tuple
+    proposed: tuple
+
+    def current(self):
+        return extend(self.initial, self.retained, self.proposed)
+
+
+def bind_histories(records, histories):
+    """Require exact current policies and distinct keys across supplied chains."""
+    from .contract_signature import MAX_ANCHORS
+    if (not isinstance(histories, tuple) or not 1 <= len(histories) <= MAX_ANCHORS
+            or any(not isinstance(h, HistoryEvidence) for h in histories)):
+        raise ValueError("Invalid history evidence")
+    current = tuple(h.current() for h in histories)
+    if len(set(current)) != len(current) or set(current) != set(records):
+        raise ValueError("Lifecycle history policy mismatch")
+    seen = set()
+    for h in histories:
+        keys = {h.initial.key_sha256}
+        keys.update(e.replacement.key_sha256 for e in h.proposed if isinstance(e, Rotation))
+        if seen & keys:
+            raise ValueError("Cross-history fingerprint reuse")
+        seen.update(keys)
