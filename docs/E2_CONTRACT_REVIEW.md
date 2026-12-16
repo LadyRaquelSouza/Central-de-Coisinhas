@@ -31,3 +31,18 @@ Em 2026-12-16, consulta direta ao objeto [Git blob e3ae46c5972cd0c8b0ef94c813bf6
 A função package declara cópia recursiva de etc e usr do arquivo-fonte ao diretório de empacotamento. Isso corrobora o caminho de instalação esperado das duas unidades se presentes no arquivo, não confirma conteúdo do pacote distribuído. As seis dependências garuda-config-agent, garuda-hardware-tool, garuda-health, garuda-hooks, garuda-migrations e garuda-update constam de depends; garuda-common-settings é o próprio pacote. O subconjunto native_packages é coerente com a receita, mas não exaustivo. Dependências de pacote não são relações de execução systemd. A receita também declara script install; seu conteúdo não foi revisado.
 
 Nova tentativa de leitura raw das duas unidades no GitLab, no commit fixo acima, indisponível. Preservar evidência mediada de 12D2-N, sem atribuir nova verificação independente. Permanecem pendentes conteúdo do arquivo-fonte, checksum calculado, script install, condições e semântica das unidades e vínculo ao pacote efetivamente distribuído. Não alterar candidatos nem promover confiança. Próximo incremento: KDE, mantendo lacunas da camada comum explicitamente abertas; retornar a elas por fonte pública acessível antes de promoção. Nenhuma chave ou operação real.
+
+
+## E2.2b — KDE: reconferência de identidades empacotadas
+
+Consulta pública em 2026-12-16 às listas oficiais Arch x86_64; versões exibidas coincidem com a proveniência do candidato revisão 2.
+
+| Pacote e versão | Identidades do candidato confirmadas na lista |
+|---|---|
+| [plasma-login-manager 6.8.4-1](https://archlinux.org/packages/extra/x86_64/plasma-login-manager/files/) | system:plasmalogin.service; user:plasma-login-kwin_wayland.service; user:plasma-login.service |
+| [plasma-workspace 6.8.4-1](https://archlinux.org/packages/extra/x86_64/plasma-workspace/files/) | user:plasma-ksmserver.service; user:plasma-plasmashell.service; XDG org.kde.plasmashell.desktop e org.kde.plasma-fallback-session-restore.desktop |
+| [sddm 0.21.0-7](https://archlinux.org/packages/extra/x86_64/sddm/files/) | system:sddm.service |
+
+Oito de oito identidades candidatas localizadas nas listas, não medida de cobertura KDE. Caminhos systemd distinguem /usr/lib/systemd/system e /usr/lib/systemd/user; os dois XDG estão em /etc/xdg/autostart, não apenas no catálogo de aplicativos. A lista workspace também mostra plasma-restoresession.service, plasma-core.target e plasma-workspace-wayland.target; login-manager mostra plasma-login-wayland.target. Registrar como pontos de investigação sem acrescentar proteção ou inferir relações. A coexistência de pacotes de login nas listas não demonstra ativação simultânea.
+
+URLs mutáveis, versão exibida não autentica bytes históricos. Não obtivemos arquivos de pacote, assinaturas verificadas, conteúdo das unidades ou condições XDG; não concluímos equivalência de alternativas nem criticidade universal. Aplicação efetiva da proteção XDG permanece pendente. Próximo incremento: Dr460nized, com lacunas comuns e KDE abertas para consolidação E2.3. Nenhum contrato alterado ou promovido.
