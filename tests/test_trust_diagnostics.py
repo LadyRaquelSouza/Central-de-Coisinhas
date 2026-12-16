@@ -1,4 +1,5 @@
 import unittest
+from central_de_coisinhas.key_lifecycle import KeyValidity
 from hashlib import sha256
 from central_de_coisinhas.anchor_provenance import AnchorReference
 from datetime import date, timedelta
@@ -109,3 +110,27 @@ class TrustDiagnosticTests(unittest.TestCase):
         self.assertTrue(result.selection_verified)
         self.assertFalse(result.safe_for_mutation)
         self.assertTrue(set(BASELINE) <= set(result.issues))
+
+    def test_revoked_key_blocks_valid_signed_selection(self):
+        self.select()
+        anchor = self.anchors[0]
+        policy = KeyValidity(anchor.signer_id, sha256(anchor.public_key).hexdigest(),
+                             TODAY, TODAY+timedelta(days=1), revoked=True)
+        result = diagnose(self.store, self.anchors, ENV, today=TODAY, key_validity=(policy,))
+        self.assertFalse(result.selection_verified)
+        self.assertIsNone(result.composition)
+        self.assertIn("key-revoked", result.issues)
+
+    def test_valid_key_policy_does_not_authorize(self):
+        self.select()
+        anchor = self.anchors[0]
+        policy = KeyValidity(anchor.signer_id, sha256(anchor.public_key).hexdigest(),
+                             TODAY, TODAY+timedelta(days=1))
+        result = diagnose(self.store, self.anchors, ENV, today=TODAY, key_validity=(policy,))
+        self.assertTrue(result.selection_verified)
+        self.assertFalse(result.safe_for_mutation)
+        self.assertTrue(set(BASELINE) <= set(result.issues))
+        expired = diagnose(self.store, self.anchors, ENV, today=TODAY+timedelta(days=1),
+                           key_validity=(policy,))
+        self.assertFalse(expired.selection_verified)
+        self.assertIn("key-expired", expired.issues)
