@@ -94,3 +94,9 @@ Lenovo main 84b541e: process_observed, membership_observed e identity_matches tr
 
 ## E1.7b — cgroups de unidades
 Após CI e merge, executar `python3 -m central_de_coisinhas.validation_unit_cgroups` sem sudo. Reutiliza inventário, relações, consolidação e coletor de cgroups para os dois alvos canônicos já observados. Exige identidade canônica no grafo, rejeita conflitos e verifica correspondência da observação. Reporta apenas booleanos por escopo, sem caminhos. Não correlaciona processos, não mede consumo, não autentica identidade nem autoriza mutação. Nenhum gate liberado.
+
+## E1.7b — retorno real
+Lenovo: ambos escopos listed, identity_observed e cgroup_observed true, listas disponíveis. Aprovado para os alvos fixos, sem prova de propriedade ou consumo.
+
+## E1.7c — correlação contextual
+Após CI e merge, executar `python3 -m central_de_coisinhas.validation_correlation` sem sudo. Escolha fixa PID 1 e init.scope do sistema, sem enumerar processos nem iniciar unidades. Usa inventário, relações, grafo, coletores e correlate existentes; exige correspondência exata recente. Apenas booleanos, sem caminhos ou ticks. A associação esperada depende do namespace e da plataforma; indisponibilidade ou divergência não prova ausência. Sem propriedade autenticada, consumo ou autorização. Nenhum gate liberado.
