@@ -112,3 +112,9 @@ Lenovo main 91c556e: table_observed e descriptor_scan_available true em IPv4 e I
 
 ## E1.8b — fixture TCP local
 Após CI e merge, executar `python3 -m central_de_coisinhas.validation_tcp_pair` sem sudo. Ensaio explícito cria listener IPv4 em 127.0.0.1 com porta efêmera e filho Python próprio, sem tráfego externo ou payload de aplicação. Usa inspect e review existentes e exige par recíproco dos PIDs e portas da fixture. Fecha sockets e encerra somente o filho criado, com timeouts. Não publica identificadores. Testes sintéticos de correspondência e rejeição; execução real pendente. Não autentica propriedade, mede consumo ou autoriza operações. Nenhum gate liberado.
+
+## E1.8b — retorno real
+Lenovo main ba2d0b0: connected, scan_available e pair_observed true. Par TCP IPv4 loopback reconhecido no recorte, sem propriedade autenticada ou consumo.
+
+## E1.8c — descritores UNIX
+Após CI e merge, executar `python3 -m central_de_coisinhas.validation_unix` sem sudo. Cria socketpair UNIX anônimo no próprio processo, sem arquivo de socket ou tráfego. Usa unix_endpoints.collect e unix_correlation.inspect; compara descritores e inodes da fixture com candidatos observados, fecha ambos os sockets. Booleanos apenas. Não comprova relação de pares pelo coletor textual; UNIX_DIAG e pares entre processos permanecem pendentes. Nenhum gate liberado.
