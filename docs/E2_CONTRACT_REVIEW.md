@@ -46,3 +46,14 @@ Consulta pública em 2026-12-16 às listas oficiais Arch x86_64; versões exibid
 Oito de oito identidades candidatas localizadas nas listas, não medida de cobertura KDE. Caminhos systemd distinguem /usr/lib/systemd/system e /usr/lib/systemd/user; os dois XDG estão em /etc/xdg/autostart, não apenas no catálogo de aplicativos. A lista workspace também mostra plasma-restoresession.service, plasma-core.target e plasma-workspace-wayland.target; login-manager mostra plasma-login-wayland.target. Registrar como pontos de investigação sem acrescentar proteção ou inferir relações. A coexistência de pacotes de login nas listas não demonstra ativação simultânea.
 
 URLs mutáveis, versão exibida não autentica bytes históricos. Não obtivemos arquivos de pacote, assinaturas verificadas, conteúdo das unidades ou condições XDG; não concluímos equivalência de alternativas nem criticidade universal. Aplicação efetiva da proteção XDG permanece pendente. Próximo incremento: Dr460nized, com lacunas comuns e KDE abertas para consolidação E2.3. Nenhum contrato alterado ou promovido.
+
+
+## E2.2c — Dr460nized: receita histórica e perfil registrado
+
+Em 2026-12-16, consulta direta ao [blob 15106e61b8e266349b519cd1b7c9614c63057630](https://api.github.com/repos/garuda-linux/pkgbuilds/git/blobs/15106e61b8e266349b519cd1b7c9614c63057630) retornou PKGBUILD garuda-dr460nized 5.0.4-1, arch any, commit de origem 03c6289f94d335655ece38eea410da4855fe6660. Dois insumos declarados: tar.gz (SHA-256 f142061b8138bc9ee07001c346b299b82e059cc7bc838701f28a7c2b15a3b0a2) e dr460nized-patch.hook (SHA-256 4121188ba1198f415f151a293a808c507c53128daa4165eb628e4b0e794a0c5f). Nenhum insumo baixado ou checksum calculado. Receita lida, não executada.
+
+A receita copia etc e usr e instala o hook em /usr/share/libalpm/hooks/80-dr460nized-patch.hook; declara script install, provides garuda-desktop-settings e dependências incluindo garuda-common-settings e plasma-login-manager. Hook e script não lidos: não inferir gatilhos ou efeitos. Vínculo de pacote não comprova edição original, dependência systemd ou criticidade.
+
+Revisão do registro local contracts/research/dr460nized-profile.json, derivado de leitura mediada em 760f824c1c8b1971112eeb6268762190eaa8e07c: NetworkManager e systemd-oomd constam dos sete nomes enable_systemd; disable_systemd vazio; plasmalogin declarado. Isso sustenta a origem documental das duas restrições preventivas existentes, não prova estado real ou necessidade universal. KERNEL, KERNEL-headers, condição extra e referências relativas continuam sem resolução integral. Não houve nova leitura upstream do perfil; modos, Live/Mhwd e semântica do construtor permanecem pendentes.
+
+Próxima E2.3: consolidar as lacunas das três camadas e priorizar evidência faltante antes de promoção. Nenhuma alteração de contrato, chave ou proteção; B01–B10 abertos.
