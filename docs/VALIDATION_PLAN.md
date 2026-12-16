@@ -163,3 +163,9 @@ Lenovo main b3daf14: sete verificações true, incluindo system_coverage_preserv
 
 ## E1.9d — paridade de apresentação
 Após CI e merge, executar `python3 -m central_de_coisinhas.validation_interfaces` no ambiente Python com PySide6 da GUI, sem sudo. Consulta real única com seleção padrão da avaliação GUI (unidade alvo systemd-journald.service), STOP hipotético, summary compartilhado e describe_assessment real. Registro vazio em memória, sem leitura de políticas pessoais. Verifica identidade, alvo, estados de cobertura, diagnósticos, política e bloqueio. Não compara snapshots independentes nem testa interação de widgets; esta permanece como complemento de validação visual. Nenhum gate liberado.
+
+## E1.9d — retorno real
+Lenovo main 5bb6d95: coverage_preserved, diagnostics_preserved, identity_preserved, operation_blocked, policy_preserved e target_preserved true; safe_for_mutation false. Paridade de apresentação aprovada no recorte de consulta única, registro vazio e formatador real; não equivale à paridade integral START/STOP nem a teste de widgets.
+
+## E1.9e — complemento visual antes do encerramento
+Após CI e merge, abrir `python3 -m central_de_coisinhas.gui` no ambiente habitual, sem sudo. Em Recursos, selecionar Systemd, Sistema, systemd-journald.service; clicar somente Avaliar encerramento. Confirmar conclusão, identidade e alvo exibidos, cobertura e limitações visíveis, Encerrar serviço desabilitado antes e depois. Alterar identificador para systemd-logind.service sem avaliar novamente; confirmar limpeza da avaliação anterior e botão Encerrar serviço desabilitado. Fechar a janela. Não cadastrar, editar política ou tentar encerrar serviços. A GUI lê registro local normalmente; não compartilhar conteúdo de políticas, unidades privadas ou diagnósticos crus, apenas resultados booleanos relatados. Não exige identidade de snapshots independentes. Revisão de encerramento E1 após retorno; B01–B10 permanecem abertos, E2/E3 e 12G não iniciados.
