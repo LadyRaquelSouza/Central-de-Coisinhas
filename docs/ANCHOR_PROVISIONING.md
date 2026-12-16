@@ -35,3 +35,12 @@ Esta etapa é deliberadamente documental: não existe ainda fonte independente a
 A mantenedora Raquel aprovou explicitamente, em conversa de desenvolvimento, o modelo em que ela detém a autoridade editorial inicial dos contratos da Central, com possibilidade de delegação futura explícita e delimitada. Colaboradores e agentes de IA podem pesquisar, elaborar e revisar propostas, mas não recebem autoridade autônoma para assinar contratos de produção. Aprovação editorial não equivale a autorização de operação cotidiana nem a endosso upstream.
 
 Este registro documenta a decisão humana de governança; não constitui autenticação criptográfica da identidade, delegação efetiva, referência provisionada ou aprovação de qualquer contrato específico. Permanecem pendentes canal independente de distribuição, custódia, autenticação da revisão, recuperação, validade e resistência a rollback. Nenhuma chave gerada. Próxima decisão: distribuição independente de referências públicas. B01–B10 permanecem abertos.
+
+
+## E2.4b–c — distribuição e custódia aprovadas em 2026-12-16
+
+A mantenedora aprovou distribuição inicial offline: fingerprint integral em papel, cópia digital da chave pública em mídia externa e distribuição de contratos e assinaturas pelo GitHub. A referência física deve nascer de cerimônia autenticada, não do bundle recebido. Canal digital independente para distribuição pública futura permanece decisão posterior.
+
+A mantenedora aprovou custódia privada offline criptografada, sob seu controle exclusivo: mídia externa preferencialmente desconectada, cópia de recuperação criptografada separada, assinatura explícita fora da execução cotidiana. Não disponibilizar chave privada a GitHub, Codex, ChatGPT, CI ou outros agentes. Eventual integração Cryptotheca é possibilidade futura, não dependência aprovada. Não exigir compra de hardware especializado nesta fase.
+
+Estas aprovações são políticas, não evidência de implementação. Nenhuma mídia preparada, chave gerada, cerimônia realizada ou recuperação testada. Permanecem pendentes autenticação da revisão, política de recuperação/revogação, tempo confiável e resistência a rollback. B01–B10 abertos.
