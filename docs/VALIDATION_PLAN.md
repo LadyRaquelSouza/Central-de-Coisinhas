@@ -76,3 +76,9 @@ inventory.valid_unit já aceita barra invertida arbitrária, inclusive nas consu
 
 ## E1.5 — inventário real minimizado
 Após CI e merge, executar `python3 -m central_de_coisinhas.validation_inventory` na raiz atualizada, sem sudo. Usa discover_units existente, quatro consultas de leitura, totais por escopo e disponibilidade separada das listas. Contagens de linhas observadas, não de processos; instalado sem linha carregada não prova parado, especialmente com lista indisponível. Estados não enumerados não são inferidos. Nomes, descrições e erros brutos omitidos. Descoberta independe de registro; registro expressa intenção explícita, nunca autorização. Tailscale, Ateliê Editorial e CES são exemplos informados pela mantenedora, integração concreta ainda não verificada; ambientes sem systemd exigem outros mecanismos. Nenhum gate liberado.
+
+## E1.5 — retorno real
+Lenovo main d1fead7: quatro listas disponíveis. Sistema: 819 unidades, 440 serviços, 54 ativos, 100 inativos, 22 enabled, 126 disabled, 286 instalados sem linha carregada, 88 unidades escapadas. Usuário: 304 unidades, 116 serviços, 37 ativos, 23 inativos, 3 enabled, 26 disabled, 53 instalados sem linha carregada, 85 escapadas. Ensaio agregado aprovado no recorte, sem prova de ausência, identidade de projetos ou autorização.
+
+## E1.6 — relações reais minimizadas
+Após CI e merge, executar `python3 -m central_de_coisinhas.validation_relations` sem sudo. Reutiliza inventário e collect_relations para dois alvos canônicos já confirmados, apenas se listados; reporta contagens de aliases, arestas, propriedades ausentes e alvos fora do inventário, sem nomes. Exige correspondência de identidade e loaded; falha independente por escopo. Consultas separadas, não autenticadas, sem grafo completo nem prova de segurança. Não amplia Resource para escapes. Nenhum gate liberado.
