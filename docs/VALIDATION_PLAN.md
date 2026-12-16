@@ -148,3 +148,9 @@ Lenovo main 18c8a59: bus_observed e owner_process_observed true. Candidato de pr
 
 ## E1.9b — D-Bus e unidade
 Após CI e merge, executar `python3 -m central_de_coisinhas.validation_dbus_unit` sem sudo. Escolha fixa do barramento de sistema org.freedesktop.systemd1, PID 1 e init.scope (já observado em E1.7c). Não assume que o barramento de sessão corresponda ao PID 1. Consulta sem ativação, inventário/relações/cgroup e revisão dbus_units; exige correspondência exata recente. Não enumera PIDs nem amplia seleção a partir de resposta do barramento. Saída booleana sem identificadores. Divergência ou permissão insuficiente não prova ausência. Nenhum gate liberado.
+
+## E1.9b — retorno real
+Lenovo main 4b7a6db: bus_process_observed, exact_match, listed, membership_observed e unit_observed true. Correlação exata no recorte, sem propriedade autenticada.
+
+## E1.9c — inspeção integrada
+Após CI e merge, executar `python3 -m central_de_coisinhas.validation_integrated` sem sudo. Reutiliza cli_inspection.query e summary com alvo fixo systemd-journald.service, STOP hipotético, seleção explícita PID 1, init.scope e nome org.freedesktop.systemd1 no barramento de sistema. Não lê registro local nem executa STOP. Verifica identidade, alvo, seleção, cobertura parcial e bloqueio. Saída apenas booleana; não exige pares positivos ou atribuição ao alvo. Falhas de acesso ou orçamento podem impedir aprovação. Paridade CLI/GUI ainda pendente. Nenhum gate liberado.
