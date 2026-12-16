@@ -13,6 +13,13 @@ class IntegratedValidationTests(unittest.TestCase):
                   "safe_for_mutation": False, "operation_status": "blocked",
                   "action": "stop"}
         self.assertTrue(all(checks_for(report).values()))
+        for entry in report["coverage"][:2]:
+            entry.update(status="unavailable", explicit_failures=entry["selected"],
+                         positive_records=0)
+        self.assertTrue(checks_for(report, restricted=True)["sources_partial"])
+        self.assertFalse(checks_for(report)["sources_partial"])
+        report["coverage"][0]["positive_records"] = 1
+        self.assertFalse(checks_for(report, restricted=True)["sources_partial"])
         report["coverage"][0]["explicit_failures"] = 1
         self.assertFalse(checks_for(report)["sources_partial"])
         report["safe_for_mutation"] = True
