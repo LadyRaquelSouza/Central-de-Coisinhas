@@ -7,11 +7,13 @@ from .diagnostics import bounded_query
 
 UNIT_TYPES = frozenset(("service", "socket", "target", "timer", "path", "mount",
                         "automount", "swap", "device", "slice", "scope"))
-UNIT_PATTERN = re.compile(r"[A-Za-z0-9_:.@\\-]{1,255}")
+# Preserve literal escaped identity; never decode or normalize it.
+UNIT_PATTERN = re.compile(r"(?:[A-Za-z0-9_:.@-]|\\x[0-9a-fA-F]{2})+")
 
 
 def valid_unit(name):
-    return (isinstance(name, str) and bool(UNIT_PATTERN.fullmatch(name))
+    return (isinstance(name, str) and 1 <= len(name) <= 255
+            and bool(UNIT_PATTERN.fullmatch(name))
             and (not name.startswith("-") or name in ("-.mount", "-.slice"))
             and name.rpartition(".")[2] in UNIT_TYPES)
 
