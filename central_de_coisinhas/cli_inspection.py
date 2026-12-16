@@ -28,12 +28,16 @@ def query(target, action, selection, *, discover=discover_units,
         relation_arguments(node.scope, node.name)
         arguments(node)
     started = boot_reader()
+    previous = started
 
     def check_window():
+        nonlocal previous
         current = boot_reader()
-        issues = interval_issues(started, current, BUDGET_NS)
+        issues = (*interval_issues(started, current, BUDGET_NS),
+                  *interval_issues(previous, current, BUDGET_NS))
         if issues:
             raise ValueError("Inspection query: " + "; ".join(issues))
+        previous = current
         return current
 
     check_window()
