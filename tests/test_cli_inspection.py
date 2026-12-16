@@ -179,3 +179,23 @@ class CliInspectionTests(unittest.TestCase):
         self.assertFalse(output["safe_for_mutation"])
         self.assertNotIn(str(start.boot_id), repr(output))
         self.assertNotIn("query_boot_start", output)
+
+    def test_intermediate_boot_regression_prevents_relations(self):
+        start = BootSample(UUID(int=1), 1)
+        samples = iter((start, BootSample(start.boot_id, 10),
+                        BootSample(start.boot_id, 5)))
+        with self.assertRaisesRegex(ValueError, "boot-clock-regressed"):
+            query(A, Action.START, Selection(), discover=lambda: INV,
+                  relations=lambda *a: self.fail("Unexpected relations"),
+                  boot_reader=lambda: next(samples))
+
+    def test_intermediate_boot_regression_after_inspection(self):
+        start = BootSample(UUID(int=1), 1)
+        samples = iter((start, start, start, start,
+                        BootSample(start.boot_id, 10), BootSample(start.boot_id, 5)))
+        with self.assertRaisesRegex(ValueError, "boot-clock-regressed"):
+            query(A, Action.STOP, Selection(), discover=lambda: INV,
+                  relations=lambda *a: RelationReport((OBS,), ()),
+                  inspector=lambda *a, **k: inspect(*a, **k, clock=lambda: 1,
+                                                    boot_reader=lambda: start),
+                  boot_reader=lambda: next(samples))
