@@ -64,3 +64,9 @@ Após CI e merge, executar `python3 -m central_de_coisinhas.validation_systemd` 
 
 ## E1.3a — identidade canônica no Lenovo
 Relato real main 71504af: sistema active/static; usuário unavailable/unavailable. Consultas manuais de ambos os nomes públicos dbus.service e dbus-broker.service retornaram Id=dbus-broker.service, Names=dbus-broker.service dbus.service, loaded/active/disabled. A divergência explica a rejeição pelo parse_observation, que exige Id exato; não prova falha do barramento. Alterar somente o alvo fixo do ensaio para dbus-broker.service, mantendo o observador estrito. Repetir validation_systemd após CI e merge; em outros ambientes o alvo pode não existir. Não inferir autorização para o broker, nem relaxar proteção de aliases. Revisão transversal de identidade, proteção de nomes canônicos e aliases, inventário e escapes permanece necessária antes do executor. Nenhum gate liberado.
+
+## E1.3a — retorno real
+Lenovo main c733d0b: system active/static, user active/disabled, safe_for_mutation false. Ensaio dos dois alvos canônicos aprovado no recorte; não valida inventário ou dependências.
+
+## E1.4a — proteção preventiva do broker
+Revisão de criticality.py e observed_protection.py: aliases válidos de UnitRelations já participam da classificação e das restrições; sem observação consistente, somente a identidade solicitada participa. FUNDAMENTAL não incluía dbus-broker.service. Acrescentar veto exato em ambos os escopos, usuário observado e sistema preventivo (não confirmado no Lenovo), preservando dbus.service e sockets. Testar todas as ações mesmo com evidência hipotética NONESSENTIAL. Não é autenticação de aliases nem cobertura completa; não altera observador ou executor. Próximo: revisar inventário e gramática de escapes sem relaxamento genérico. CI pendente; nenhum gate liberado.

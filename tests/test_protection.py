@@ -16,6 +16,15 @@ class ProtectionTests(unittest.TestCase):
                     evidence = Evidence(rule.resource, Criticality.NONESSENTIAL, True)
                     self.assertTrue(evaluate(rule.resource, action, evidence).blocked)
 
+    def test_broker_canonical_names_without_alias_observation(self):
+        for scope, reason in ((Scope.USER, "session-bus"), (Scope.SYSTEM, "system-bus")):
+            resource = Resource("systemd", scope, "dbus-broker.service")
+            for action in Action:
+                with self.subTest(scope=scope, action=action):
+                    evidence = Evidence(resource, Criticality.NONESSENTIAL, True)
+                    self.assertIn("fundamental:" + reason,
+                                  evaluate(resource, action, evidence).reasons)
+
     def test_absent_evidence(self):
         result = evaluate(self.resource, Action.STOP)
         self.assertTrue(result.blocked)
