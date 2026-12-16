@@ -37,7 +37,7 @@ grep -E '^(ID|VERSION_ID)=' /etc/os-release
 uname -m
 systemctl --version | head -n 1
 python3 --version
-printf 'Desktop: %s; sessão: %s\n' "${XDG_CURRENT_DESKTOP:-unknown}" "${XDG_SESSION_TYPE:-unknown}"
+printf 'Desktop: %s; sessão: %s\n' "$XDG_CURRENT_DESKTOP" "$XDG_SESSION_TYPE"
 systemctl --user is-system-running
 systemctl is-system-running
 free -h
@@ -46,3 +46,6 @@ free -h
 Comandos apenas de leitura, não testam coletores da Central, não autenticam o ambiente e não certificam segurança. Estado degraded não implica por si só falha da Central. Não enviar logs, nomes de serviços privados, chaves ou identificadores de máquina. Nenhuma execução realizada por esta entrega.
 
 A autoridade editorial da mantenedora é proposta, não decisão aprovada. Nenhum provisionamento real. Todos os bloqueadores operacionais permanecem abertos.
+
+## E1.1 — preflight e evidência manual
+Relato da mantenedora: Garuda x86_64, KDE Wayland, Python 3.14.10, systemd 262.2; gerenciador de usuário degraded e sistema running. Três unidades autostart falhas, incluindo nomes com escapes systemd; modelo atual rejeita barra invertida, requer revisão específica sem relaxar validação geral. ZRAM zstd e swap física, contagens 37/30 serviços running; não equivalem a processos ou prova de dispensabilidade. Caminhos e ancestrais aparentam compatíveis; GetId manual com auto-start=no funcionou. Não registrar identificador do barramento, nomes privados ou logs. Evidência relatada, não execução independente. Exemplo manual corrigido para fish. Em checkout revisado, executar da raiz `python3 -m central_de_coisinhas.validation_preflight` sem sudo; usa verificadores reais de caminho e boot, não executa comandos externos nem coletores. Saída minimizada, revisar antes de compartilhar. Próxima E1.2: ensaios dos coletores e revisão de nomes escapados. CI pendente; nenhum gate liberado.
