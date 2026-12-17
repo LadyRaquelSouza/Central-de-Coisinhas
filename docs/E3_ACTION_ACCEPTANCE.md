@@ -55,3 +55,12 @@ Validação visual aprovada no recorte relatado. Não houve execução real, com
 ## E3.3d — probe descritivo de ambas as ações
 
 validation_interfaces consulta START e STOP sequencialmente, com registro vazio em memória. Schema 2: actions por ação e checks agregados por conjunção; action_preserved exige exatamente o cabeçalho correspondente, sem cabeçalho conflitante. Divergência entre ação solicitada e resumo mantém checks falsos. Testes sintéticos de rótulos; CI pendente. Após merge executar python3 -m central_de_coisinhas.validation_interfaces no Lenovo, esperar sete checks verdadeiros por ação e agregados, safe_for_mutation false. Não são snapshots independentes, testes de widgets ou prova de autorização. B01–B10 abertos.
+
+
+## E3.3e — consolidação da paridade descritiva
+
+Em 2026-12-17, após merge de #166 (29dd880), mantenedora forneceu resultado local schema 2 de validation_interfaces: START e STOP com os sete checks action_preserved, coverage_preserved, diagnostics_preserved, identity_preserved, operation_blocked, policy_preserved e target_preserved verdadeiros; os sete agregados também verdadeiros; safe_for_mutation false. Revisão instalada não aferida independentemente. CI e GUI smoke de #166 aprovados.
+
+Limitações retornadas: duas consultas reais sequenciais com resumo e formatador compartilhados, registro vazio em memória sem leitura da política pessoal, sem interação com widgets ou comparação independente de snapshots, sem autorização. Complementa a validação visual E3.3c; não demonstra execução, completude de investigação, equivalência de snapshots independentes nem segurança operacional.
+
+E3.3 concluída no recorte descritivo. B01–B10 permanecem abertos, inclusive B07 quanto à integração operacional e entradas compostas. Próximo incremento: revisar requisitos e fronteiras do assistente de revisão de contratos conforme ANCHOR_PROVISIONING e E3_GATE_ASSESSMENT, antes de implementar. Não gerar chaves, assinar contratos de produção ou promover confiança nesta etapa.
