@@ -38,3 +38,7 @@ Testes sintéticos deverão cobrir os casos negativos, limites, determinismo e a
 E3.4b: inventariar APIs de validação existentes e implementar modelo puro de relatório descritivo com testes negativos, sem persistência ou confirmação. E3.4c: comparação semântica e evidências vinculadas. E3.4d: apresentação e revisão explícita, após especificar registro e invalidação. Assinador, cerimônia e confiança operacional permanecem trilhas separadas. Revisar sequência conforme achados; não antecipar 12G.
 
 E3.4a é documental; CI e revisão do diff exigidos antes de incorporar. Não declara fechamento de B03 nem substitui pesquisa pública B01, entradas compostas B07/B09 ou ensaios descartáveis.
+
+## E3.4b — relatório puro
+
+Base 6f1bdad (#169), CI e GUI aprovados. APIs conferidas: contracts.decode_contract e contract_store.inspect (validação e digest), contract_trust.identify (esquemas 2/3), contract_manifest.decode (manifesto canônico), contract_signature.verify (assinatura relativa a âncoras fornecidas). Novo assess compõe essas APIs, distingue ausência de manifesto/assinatura de divergência e preserva diagnósticos. Entradas inválidas são recusadas; seis métodos de teste sintético. Sem persistência, confirmação, comparação semântica, autenticação de referência ou tempo, assinatura ou autorização. Não é registro de revisão vinculante: digest da assinatura/âncora e vínculo integral de relatório ficam para especificação posterior. CI pendente; após aprovação, E3.4c. B01–B10 abertos.
