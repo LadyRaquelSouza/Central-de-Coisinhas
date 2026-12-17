@@ -1,0 +1,38 @@
+# E3.4d1 — Registro de revisão editorial
+
+Base 3cf2e35 (#172), CI e GUI smoke aprovados. Especificação proposta, sem implementação, autorização ou alteração de autoridade. Complementa CONTRACT_REVIEW_ASSISTANT.md e ANCHOR_PROVISIONING.md.
+
+## Objeto e fronteira
+
+A revisão é local, explícita e relativa a um snapshot exato. O relatório integrado atual não é um registro vinculante: não contém todos os dados de assinatura, âncoras e tempo, e seu modelo Python não define uma serialização estável. Não serializar repr, pickle ou objetos arbitrários. Não aceitar relatório fornecido como prova de que o avaliador foi executado.
+
+## Snapshot proposto (schema 1)
+
+- Identidade e SHA-256 dos bytes do candidato; identidade e digest do baseline ou ausência explícita.
+- Digest dos bytes do manifesto e assinatura ou ausência explícita.
+- Conjunto de âncoras fornecidas: identidade, digest da chave pública e todos os campos que influenciam verificação (escopo, validade, revogação e demais metadados aplicáveis). Não incluir chave privada. Ausência explícita. Procedência não autenticada.
+- Data de referência declarada, versão do esquema e versão identificável do avaliador.
+- Evidências em ordem de apresentação, cada uma com URL, alegação e digest dos bytes; associação ao candidato. Sem inferência de autenticidade.
+- Relatório integral: resultados de avaliação, comparação, mudanças antes/depois, diagnósticos e lacunas. Não omitir alertas por conveniência. Veto operacional constante.
+
+A implementação deverá definir projeção explícita de todos os tipos aceitos, incluindo recursos, datas, tuplas, ausência e enumerações; JSON UTF-8 canônico com chaves ordenadas, separadores fixos, sem floats, sem chaves duplicadas e sem normalização Unicode implícita. Ordem de listas preservada. Hash SHA-256 com domínio e versão distintos para snapshot e registro. Limites de tamanho e profundidade definidos antes de decodificação. Esquemas desconhecidos rejeitados. Vetores de teste fixos exigidos. Não usar a serialização genérica de dataclasses como contrato de interoperabilidade.
+
+## Decisão explícita
+
+Registro proposto: schema, digest do snapshot, decisão (reject, defer, recommend-for-signing), identidade declarada da revisora, data declarada da decisão, justificativa não vazia e digest do registro. Nenhum valor padrão favorável. Cancelamento não gera registro. recommend-for-signing significa recomendação editorial, não assinatura, autenticação ou promoção. O digest não autentica autora, relógio ou armazenamento.
+
+Recomendação favorável deve ser bloqueada para divergência de identidade, regressão de revisão/esquema, alteração de bytes na mesma revisão, manifesto divergente, emissão futura, assinatura fornecida sem verificação válida e entradas inválidas. Candidato ainda não assinado pode ser revisado para futura assinatura. Ausência de baseline ou evidência, procedência não verificada e conflitos não avaliados exigem tratamento explícito; até política de aceitação específica, não habilitar recomendação favorável nesses casos. Não criar exceções silenciosas. Rejeição ou adiamento podem documentar relatório válido com impedimentos. Entrada malformada não produz snapshot revisável.
+
+## Invalidação e transferência
+
+Qualquer mudança nos bytes, presença/ausência, ordem vinculada, metadados de âncoras, data de referência, versão do avaliador ou relatório invalida a correspondência anterior. Recalcular snapshot a partir das entradas originais, nunca confiar em digest ou booleano fornecido isoladamente. Mudança de decisão ou justificativa exige novo registro. Registro antigo permanece histórico, não é reutilizado. Não atualizar silenciosamente. Revalidação deve ocorrer no momento de confirmar e no futuro assinador separado; a transferência e a persistência exigem especificação própria. Sem autenticação, proteção contra rollback ou garantia de atomicidade nesta fase.
+
+## Sequência e testes
+
+1. E3.4d2: snapshot puro, projeção explícita, limites, vetores e testes de alteração de cada entrada; auditar tipos e APIs antes de implementar.
+2. E3.4d3: decisão explícita e verificação de correspondência, testes negativos, sem persistência.
+3. E3.4d4: apresentação local e confirmação/cancelamento; testar paridade e ausência de efeitos laterais. Se houver impedimentos de segurança, manter apenas revisão descritiva.
+
+Testar ausência versus vazio, alteração de um byte, mudança de data, âncora com mesma chave e escopo diferente, evidência reordenada, diagnóstico alterado, relatório incompatível, versão desconhecida, cancelamento, decisão não reconhecida e tentativa de reutilização. Não usar chaves de produção, inventário pessoal ou rede. Todos os caminhos mantêm safe_for_mutation false.
+
+B01–B10 permanecem abertos. CI e revisão documental exigidos antes de incorporar.
