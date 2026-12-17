@@ -7,6 +7,7 @@ PAGES = (
     ("Recursos", "Recursos", "Consultas e cadastro serão integrados nesta seção."),
     ("Perfis", "Perfis", "Configurações desejadas de recursos."),
     ("Snapshots", "Snapshots", "Registros locais de estados observados."),
+    ("Revisão", "Revisão editorial", "Inspeção de contratos."),
     ("Diagnósticos", "Diagnósticos", "Métricas e logs sob demanda."),
 )
 THEMES = ("light", "dark", "native")
@@ -24,6 +25,7 @@ def create_window():
     from .gui_resources import ResourcePage
     from .gui_documents import DocumentPage
     from .gui_diagnostics import DiagnosticsPage
+    from .gui_review import ReviewPage
 
     class Window(QMainWindow):
         def closeEvent(self, event):
@@ -76,6 +78,10 @@ def create_window():
             document_page = DocumentPage(window.tasks, kind)
             setattr(window, kind + "_page", document_page)
             stack.addWidget(document_page)
+            continue
+        if label == 'Revisão':
+            window.review_page = ReviewPage()
+            stack.addWidget(window.review_page)
             continue
         if label == 'Diagnósticos':
             window.diagnostics_page = DiagnosticsPage(window.tasks)
