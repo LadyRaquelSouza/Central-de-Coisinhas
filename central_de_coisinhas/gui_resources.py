@@ -55,11 +55,21 @@ class ResourceBackend:
         return "Entrada não encontrada."
 
     def assess_stop(self, resource):
+        return self.assess(resource, Action.STOP)
+
+    def assess_start(self, resource):
+        return self.assess(resource, Action.START)
+
+    def assess(self, resource, action):
+        if not isinstance(action, Action) or action not in (Action.START, Action.STOP):
+            raise ValueError("Unsupported assessment action")
         Registration(resource)
         if resource.adapter != "systemd":
             raise ValueError("Systemd unit required")
         target = Node(resource.scope, resource.identifier)
-        result = summary(inspect_query(target, Action.STOP, Selection(units=(target,))), self.registry())
+        result = summary(inspect_query(target, action, Selection(units=(target,))), self.registry())
+        if result.get("action") != action.value:
+            raise ValueError("Assessment action mismatch")
         return describe_assessment(result)
 
     def autostart(self):
@@ -68,7 +78,12 @@ class ResourceBackend:
 
 
 def describe_assessment(result):
-    lines = ["Encerramento bloqueado: executor ainda indisponível.",
+    action = result.get("action")
+    labels_by_action = {Action.START.value: "Inicialização", Action.STOP.value: "Encerramento"}
+    if action not in labels_by_action:
+        raise ValueError("Unsupported assessment action")
+    lines = [labels_by_action[action] + " bloqueado: executor ainda indisponível." if action == Action.STOP.value
+             else "Inicialização bloqueada: executor ainda indisponível.",
              "Investigação parcial, sem autorização operacional.",
              "Identidade consistente: " + ("sim" if result["identity_consistent"] else "não"),
              "Unidade canônica: " + result["target"]["scope"] + ":" + result["target"]["name"],

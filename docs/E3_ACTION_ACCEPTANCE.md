@@ -34,3 +34,7 @@ CLI e GUI devem apresentar os mesmos motivos e limitações, distinguir avaliaç
 ## Próximo incremento
 
 E3.3: inspecionar entradas CLI/GUI existentes e implementar paridade descritiva START/STOP em incrementos testáveis, reutilizando consulta compartilhada. Depois revisão assistida e fronteiras de evidência; pesquisa pública e ambiente descartável em trilhas separadas. A prioridade de serviços de usuário é proposta de sequência, não dispensa dos requisitos nem decisão de excluir serviços de sistema da versão final. B01–B10 abertos.
+
+## E3.3a — backend descritivo compartilhado
+
+CLI inspect já aceita START/STOP e summary inclui ação. Backend GUI compartilha consulta e formatação para ambas, rejeita ação não suportada antes de I/O e relatório com ação divergente. Formatação exige ação explícita e mantém bloqueio mesmo com campo permissivo fabricado. Testes sintéticos de encaminhamento e rejeição; CI pendente. Widgets permanecem STOP apenas; próximo E3.3b adicionar avaliação START e invalidação, depois ensaio local específico. Sem executor ou gates liberados.
