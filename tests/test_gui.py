@@ -448,7 +448,9 @@ class ReviewPageTests(unittest.TestCase):
 
     def setUp(self):
         from central_de_coisinhas.gui_review import ReviewPage
-        self.page = ReviewPage()
+        from central_de_coisinhas.gui_tasks import TaskController
+        self.tasks = TaskController()
+        self.page = ReviewPage(self.tasks)
         self.page.reference_date.setText("2026-12-17")
 
     def tearDown(self):
@@ -474,3 +476,35 @@ class ReviewPageTests(unittest.TestCase):
         self.page.inspect_bytes(b"{}")
         self.assertIsNone(self.page.reviewed)
         self.assertIn("inválidos", self.page.output.toPlainText())
+
+    def test_capture_cancel_discards_result(self):
+        from PySide6.QtTest import QTest
+        from PySide6.QtCore import QThread
+        from threading import Event
+        gate = Event()
+        calls = []
+        def read(path, limit):
+            calls.append(QThread.currentThread() != self.app.thread())
+            gate.wait(2)
+            return REVIEW_RAW
+        try:
+            with patch("central_de_coisinhas.gui_review.QFileDialog.getOpenFileName",
+                       return_value=("candidate.json", "")), patch(
+                           "central_de_coisinhas.gui_review.capture", side_effect=read):
+                self.page.choose.click()
+                self.assertTrue(self.tasks.busy)
+                self.page.clear_button.click()
+                gate.set()
+                for _ in range(200):
+                    if not self.tasks.busy:
+                        break
+                    QTest.qWait(10)
+                self.assertFalse(self.tasks.busy)
+                self.assertEqual(calls, [True])
+                self.assertIsNone(self.page.reviewed)
+                self.assertEqual(self.page.output.toPlainText(), "")
+        finally:
+            gate.set()
+            if self.tasks.busy:
+                self.tasks.task.wait()
+                self.app.processEvents()
