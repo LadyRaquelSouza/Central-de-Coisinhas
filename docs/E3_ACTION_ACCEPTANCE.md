@@ -38,3 +38,7 @@ E3.3: inspecionar entradas CLI/GUI existentes e implementar paridade descritiva 
 ## E3.3a — backend descritivo compartilhado
 
 CLI inspect já aceita START/STOP e summary inclui ação. Backend GUI compartilha consulta e formatação para ambas, rejeita ação não suportada antes de I/O e relatório com ação divergente. Formatação exige ação explícita e mantém bloqueio mesmo com campo permissivo fabricado. Testes sintéticos de encaminhamento e rejeição; CI pendente. Widgets permanecem STOP apenas; próximo E3.3b adicionar avaliação START e invalidação, depois ensaio local específico. Sem executor ou gates liberados.
+
+## E3.3b — controles gráficos
+
+Avaliar inicialização e encerramento em linhas separadas, ambos somente leitura; Iniciar/Encerrar serviço permanentemente desabilitados. Seleção alterada ou avaliação posterior invalida callback anterior por geração, inclusive retorno à seleção original. Teste Qt sintético de encaminhamento, descarte e XDG; CI pendente. Após merge, validar visualmente START/STOP no Lenovo sem executar operações. B01–B10 abertos.
