@@ -42,3 +42,12 @@ CLI inspect já aceita START/STOP e summary inclui ação. Backend GUI compartil
 ## E3.3b — controles gráficos
 
 Avaliar inicialização e encerramento em linhas separadas, ambos somente leitura; Iniciar/Encerrar serviço permanentemente desabilitados. Seleção alterada ou avaliação posterior invalida callback anterior por geração, inclusive retorno à seleção original. Teste Qt sintético de encaminhamento, descarte e XDG; CI pendente. Após merge, validar visualmente START/STOP no Lenovo sem executar operações. B01–B10 abertos.
+
+
+## E3.3c — validação visual local relatada em 2026-12-17
+
+Após merge de #163 (c152fc18), mantenedora confirmou no Lenovo os cinco critérios: quatro botões presentes, START e STOP com respectivos relatórios bloqueados, ambos os controles de execução desabilitados e troca para systemd-logind.service limpa relatório anterior. Revisão efetivamente executada não aferida por comando de versão independente.
+
+Relatórios fornecidos para system:systemd-journald.service: identidade consistente, recurso não cadastrado, units/declared parciais; tcp/unix/dbus/membership/application não investigados. START: seis impactos potenciais, incluindo -.mount, soft-reboot.target, system.slice e três sockets journald (audit, dev-log e principal). STOP: seis impactos potenciais, incluindo initrd-switch-root.target, sysinit.target, systemd-journal-flush.service e os mesmos três sockets. Ambos preservam fundamental:system-journal, executor-not-available e limitações de identidade, atualidade, cobertura, consumidores e transações. Diferença descritiva por ação, não comprovação de dependência efetiva ou efeito de job.
+
+Validação visual aprovada no recorte relatado. Não houve execução real, comparação independente simultânea CLI/GUI, teste real de callbacks atrasados ou autenticação de evidências. B01–B10 abertos. Próximo E3.3d: ampliar probe de paridade descritiva para START e STOP, com testes de rótulo de ação divergente, mantendo limitações explícitas. Não repetir E1 integralmente.
