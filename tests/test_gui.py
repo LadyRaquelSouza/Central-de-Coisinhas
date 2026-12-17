@@ -3,6 +3,7 @@ import io
 import os
 import unittest
 from unittest.mock import patch
+from pathlib import Path
 from central_de_coisinhas import gui
 
 
@@ -17,7 +18,8 @@ class GuiContractTests(unittest.TestCase):
             self.assertEqual(gui.main([]), 1)
 
     def test_navigation_contract(self):
-        self.assertEqual(len(gui.PAGES), 5)
+        self.assertEqual(tuple(p[0] for p in gui.PAGES),
+                         ("Visão geral", "Recursos", "Perfis", "Snapshots", "Revisão", "Diagnósticos"))
         self.assertEqual(gui.THEMES, ("light", "dark", "native"))
 
 
@@ -40,7 +42,12 @@ class QtSmokeTests(unittest.TestCase):
             window = gui.create_window()
             try:
                 self.assertEqual(window.theme_selector.currentData(), "dark")
-                self.assertEqual(window.pages.count(), 5)
+                self.assertEqual(window.pages.count(), 6)
+                self.assertEqual(window.navigation.count(), 6)
+                window.navigation.setCurrentRow(4)
+                self.assertIs(window.pages.currentWidget(), window.review_page)
+                window.navigation.setCurrentRow(5)
+                self.assertIs(window.pages.currentWidget(), window.diagnostics_page)
                 window.navigation.setCurrentRow(3)
                 self.assertEqual(window.pages.currentIndex(), 3)
                 window.theme_selector.setCurrentIndex(1)
@@ -431,3 +438,39 @@ class QtSmokeTests(unittest.TestCase):
             self.assertFalse(page.stop_button.isEnabled())
         finally:
             window.close()
+
+
+REVIEW_RAW = (Path(__file__).resolve().parents[1] / "contracts/candidates/garuda.json").read_bytes()
+
+
+class ReviewPageTests(unittest.TestCase):
+    setUpClass = classmethod(QtSmokeTests.setUpClass.__func__)
+
+    def setUp(self):
+        from central_de_coisinhas.gui_review import ReviewPage
+        self.page = ReviewPage()
+        self.page.reference_date.setText("2026-12-17")
+
+    def tearDown(self):
+        self.page.close()
+
+    def test_render_and_clear(self):
+        self.page.inspect_bytes(REVIEW_RAW)
+        self.assertIsNotNone(self.page.reviewed)
+        self.assertIn(self.page.reviewed.sha256, self.page.output.toPlainText())
+        self.assertIn("operational-trust-unestablished", self.page.output.toPlainText())
+        self.assertIn('"safe_for_mutation": false', self.page.output.toPlainText())
+        self.page.clear_button.click()
+        self.assertIsNone(self.page.reviewed)
+        self.assertEqual(self.page.output.toPlainText(), "")
+
+    def test_date_change_invalidates(self):
+        self.page.inspect_bytes(REVIEW_RAW)
+        self.page.reference_date.setText("2026-12-18")
+        self.assertIsNone(self.page.reviewed)
+
+    def test_invalid_candidate_clears_previous(self):
+        self.page.inspect_bytes(REVIEW_RAW)
+        self.page.inspect_bytes(b"{}")
+        self.assertIsNone(self.page.reviewed)
+        self.assertIn("inválidos", self.page.output.toPlainText())
