@@ -80,7 +80,7 @@ def create_window():
             stack.addWidget(document_page)
             continue
         if label == 'Revisão':
-            window.review_page = ReviewPage()
+            window.review_page = ReviewPage(window.tasks)
             stack.addWidget(window.review_page)
             continue
         if label == 'Diagnósticos':
