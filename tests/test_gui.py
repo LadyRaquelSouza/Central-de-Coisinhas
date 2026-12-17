@@ -398,3 +398,36 @@ class QtSmokeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 backend.assess_start(Resource("xdg", Scope.USER, "example.desktop"))
             query.assert_not_called()
+
+
+    def test_start_assessment_controls_and_stale_results(self):
+        from unittest.mock import Mock
+        window = gui.create_window()
+        page = window.resource_page
+        callbacks = []
+        page.backend.assess_start = Mock(return_value="Inicialização bloqueada")
+        page.backend.assess_stop = Mock(return_value="Encerramento bloqueado")
+        try:
+            page.identifier.setText("example.service")
+            self.assertFalse(page.start_button.isEnabled())
+            with patch.object(window.tasks, "submit",
+                              side_effect=lambda op, cb: callbacks.append((op, cb)) or True):
+                page.assess_start_button.click()
+                page.assess_button.click()
+            self.assertEqual(len(callbacks), 2)
+            callbacks[1][1](callbacks[1][0](), "")
+            callbacks[0][1](callbacks[0][0](), "")
+            self.assertEqual(page.output.toPlainText(), "Encerramento bloqueado")
+            page.backend.assess_start.assert_called_once()
+            page.backend.assess_stop.assert_called_once()
+            page.identifier.setText("other.service")
+            page.identifier.setText("example.service")
+            callbacks[1][1]("stale", "")
+            self.assertEqual(page.output.toPlainText(), "")
+            page.adapter.setCurrentIndex(1)
+            self.assertFalse(page.assess_start_button.isEnabled())
+            self.assertFalse(page.assess_button.isEnabled())
+            self.assertFalse(page.start_button.isEnabled())
+            self.assertFalse(page.stop_button.isEnabled())
+        finally:
+            window.close()
