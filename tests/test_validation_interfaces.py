@@ -4,7 +4,7 @@ from central_de_coisinhas.validation_interfaces import compare
 
 class InterfaceValidationTests(unittest.TestCase):
     def test_preserved_and_missing_fields(self):
-        report = {"target": {"scope": "system", "name": "example.service"},
+        report = {"action": "stop", "target": {"scope": "system", "name": "example.service"},
                   "identity_consistent": True,
                   "coverage": [{"source": "tcp", "status": "not-inspected"}],
                   "safe_for_mutation": False, "operation_status": "blocked",
@@ -19,3 +19,12 @@ class InterfaceValidationTests(unittest.TestCase):
                          "tcp: parcial"))["coverage_preserved"])
         self.assertFalse(compare(report, rendered.replace("fixture-issue", ""))[
                          "diagnostics_preserved"])
+
+        start_report = dict(report, action="start")
+        start_rendered = rendered.replace("Encerramento bloqueado", "Inicialização bloqueada")
+        self.assertTrue(all(compare(start_report, start_rendered).values()))
+        for wrong in (rendered, start_rendered + "\nEncerramento bloqueado: executor ainda indisponível."):
+            checks = compare(start_report, wrong)
+            self.assertFalse(checks["action_preserved"])
+            self.assertFalse(checks["operation_blocked"])
+        self.assertFalse(compare(dict(report, action="restart"), rendered)["action_preserved"])
