@@ -250,7 +250,7 @@ class QtSmokeTests(unittest.TestCase):
         from central_de_coisinhas.source_coverage import Selection
         resource = Resource("systemd", Scope.USER, "example.service")
         target = Node(Scope.USER, "example.service")
-        report = {"identity_consistent": True, "target": {"scope": "user", "name": "example.service"},
+        report = {"action": "stop", "identity_consistent": True, "target": {"scope": "user", "name": "example.service"},
                   "coverage": [{"source": "tcp", "status": "not-inspected"}],
                   "units": [], "issues": ["synthetic-gap"], "safe_for_mutation": True}
         with patch.object(ResourceBackend, "registry", return_value=__import__("central_de_coisinhas.registry", fromlist=["Registry"]).Registry()), patch("central_de_coisinhas.gui_resources.inspect_query") as query:
@@ -362,9 +362,39 @@ class QtSmokeTests(unittest.TestCase):
 
     def test_assessment_local_policy_label(self):
         from central_de_coisinhas.gui_resources import describe_assessment
-        result = {"identity_consistent": True, "target": {"scope": "user", "name": "example.service"},
+        result = {"action": "stop", "identity_consistent": True, "target": {"scope": "user", "name": "example.service"},
                   "coverage": [], "units": [], "issues": [],
                   "local_policy": {"status": "local-intent-only", "locally_allowed": True}}
         text = describe_assessment(result)
         self.assertIn("intenção local favorável; sem autorização", text)
         self.assertIn("Encerramento bloqueado", text)
+
+
+    def test_start_assessment_backend_and_action_binding(self):
+        from central_de_coisinhas.gui_resources import ResourceBackend
+        from central_de_coisinhas.core import Resource, Scope, Action
+        from central_de_coisinhas.relation_graph import Node
+        from central_de_coisinhas.source_coverage import Selection
+        from central_de_coisinhas.registry import Registry
+        resource = Resource("systemd", Scope.USER, "example.service")
+        target = Node(Scope.USER, "example.service")
+        report = {"action": "start", "identity_consistent": True,
+                  "target": {"scope": "user", "name": "example.service"},
+                  "coverage": [], "units": [], "issues": ["fixture-gap"],
+                  "safe_for_mutation": True}
+        with patch.object(ResourceBackend, "registry", return_value=Registry()), patch(
+                "central_de_coisinhas.gui_resources.inspect_query") as query, patch(
+                "central_de_coisinhas.gui_resources.summary", return_value=report):
+            backend = ResourceBackend()
+            result = backend.assess_start(resource)
+            query.assert_called_once_with(target, Action.START, Selection(units=(target,)))
+            self.assertIn("Inicialização bloqueada", result)
+            self.assertIn("fixture-gap", result)
+            with self.assertRaises(ValueError):
+                backend.assess_stop(resource)
+            query.reset_mock()
+            with self.assertRaises(ValueError):
+                backend.assess(resource, Action.RESTART)
+            with self.assertRaises(ValueError):
+                backend.assess_start(Resource("xdg", Scope.USER, "example.desktop"))
+            query.assert_not_called()
