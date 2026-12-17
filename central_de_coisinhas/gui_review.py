@@ -4,13 +4,16 @@ import json
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QLabel, QLineEdit,
                                QPushButton, QPlainTextEdit, QFileDialog)
 from .contracts import MAX_BYTES
+from .review_input import capture
 from .contract_review_snapshot import snapshot
 
 
 class ReviewPage(QWidget):
-    def __init__(self):
+    def __init__(self, tasks):
         super().__init__()
         self.reviewed = None
+        self.tasks = tasks
+        self.generation = 0
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("Revisão editorial de contratos"))
         notice = QLabel("Somente leitura. Sem assinatura, instalação ou autorização. "
@@ -32,8 +35,11 @@ class ReviewPage(QWidget):
         self.choose.clicked.connect(self.select_candidate)
         self.clear_button.clicked.connect(self.clear_review)
         self.reference_date.textChanged.connect(self.clear_review)
+        self.tasks.busy_changed.connect(lambda busy: self.choose.setEnabled(not busy))
+        self.choose.setEnabled(not self.tasks.busy)
 
     def clear_review(self):
+        self.generation += 1
         self.reviewed = None
         self.output.clear()
 
@@ -57,10 +63,13 @@ class ReviewPage(QWidget):
         path, _ = QFileDialog.getOpenFileName(self, "Selecionar candidato", "", "JSON (*.json)")
         if not path:
             return
-        try:
-            with open(path, "rb") as stream:
-                raw = stream.read(MAX_BYTES + 1)
-        except OSError:
-            self.output.setPlainText("Não foi possível ler o candidato.")
-            return
-        self.inspect_bytes(raw)
+        generation = self.generation
+        def deliver(raw, error):
+            if generation != self.generation:
+                return
+            if error:
+                self.output.setPlainText("Não foi possível ler o candidato.")
+            else:
+                self.inspect_bytes(raw)
+        if not self.tasks.submit(lambda: capture(path, MAX_BYTES), deliver):
+            self.output.setPlainText("Aguarde a consulta em andamento.")
