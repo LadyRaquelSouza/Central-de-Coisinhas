@@ -42,3 +42,9 @@ CLI inspect já aceita START/STOP e summary inclui ação. Backend GUI compartil
 ## E3.3b — controles gráficos
 
 Avaliar inicialização e encerramento em linhas separadas, ambos somente leitura; Iniciar/Encerrar serviço permanentemente desabilitados. Seleção alterada ou avaliação posterior invalida callback anterior por geração, inclusive retorno à seleção original. Teste Qt sintético de encaminhamento, descarte e XDG; CI pendente. Após merge, validar visualmente START/STOP no Lenovo sem executar operações. B01–B10 abertos.
+
+## E3.3c — validação visual local em 2026-12-17
+
+Após merge de E3.3b (c152fc18cd831c1066dca5aabf2cd24046e7cf47; CI e GUI smoke aprovados), a mantenedora confirmou no Lenovo os cinco critérios solicitados: quatro controles presentes; avaliação START produz relatório de inicialização bloqueada; avaliação STOP produz relatório de encerramento bloqueado; ambos os controles de execução permanecem desabilitados; alteração para systemd-logind.service limpa o relatório anterior. Sem observações adicionais. Evidência declarada pela mantenedora, não observação independente; SHA local e relatórios integrais não fornecidos. Não comprova equivalência integral de diagnósticos, efeitos de jobs ou autorização operacional. Nenhuma execução real solicitada.
+
+Próximo E3.3d: estender validation_interfaces para START e STOP, preservando ação, identidade, cobertura, política e diagnósticos; testes sintéticos negativos e ensaio local específico antes de concluir paridade descritiva. B01–B10 permanecem abertos.
