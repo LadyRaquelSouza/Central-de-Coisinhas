@@ -199,6 +199,15 @@ class ResourcePage(QWidget):
             actions.addWidget(button)
         layout.addLayout(actions)
         assessment = QHBoxLayout()
+        self.assessment_generation = 0
+        self.assess_start_button = QPushButton("Avaliar inicialização")
+        self.start_button = QPushButton("Iniciar serviço")
+        self.start_button.setEnabled(False)
+        self.start_button.setToolTip("Indisponível: executor protegido ainda não validado.")
+        assessment.addWidget(self.assess_start_button)
+        assessment.addWidget(self.start_button)
+        layout.addLayout(assessment)
+        assessment = QHBoxLayout()
         self.assess_button = QPushButton("Avaliar encerramento")
         self.stop_button = QPushButton("Encerrar serviço")
         self.stop_button.setEnabled(False)
@@ -219,6 +228,7 @@ class ResourcePage(QWidget):
         self.register_button.clicked.connect(self.register)
         self.list_button.clicked.connect(self.list_registry)
         self.xdg_button.clicked.connect(self.list_xdg)
+        self.assess_start_button.clicked.connect(self.assess_start)
         self.assess_button.clicked.connect(self.assess_stop)
         self.policy_button.clicked.connect(self.edit_policy)
         self.identifier.textChanged.connect(self.invalidate_assessment)
@@ -232,6 +242,8 @@ class ResourcePage(QWidget):
         if xdg:
             self.scope.setCurrentIndex(0)
         self.scope.setEnabled(not xdg and not self.tasks.busy)
+        self.assess_start_button.setEnabled(not xdg and not self.tasks.busy)
+        self.start_button.setEnabled(False)
         self.assess_button.setEnabled(not xdg and not self.tasks.busy)
         self.stop_button.setEnabled(False)
         self.identifier.setPlaceholderText("example.desktop" if xdg else "example.service")
@@ -270,12 +282,22 @@ class ResourcePage(QWidget):
         self.launch(lambda: self.backend.observe(resource))
 
     def invalidate_assessment(self):
+        self.assessment_generation += 1
+        self.start_button.setEnabled(False)
         self.pending_policy = None
         self.stop_button.setEnabled(False)
         self.output.clear()
         self.status.setText("Seleção alterada; avaliação anterior invalidada.")
 
+    def assess_start(self):
+        self.assess_action(Action.START)
+
     def assess_stop(self):
+        self.assess_action(Action.STOP)
+
+    def assess_action(self, action):
+        if action not in (Action.START, Action.STOP):
+            raise ValueError("Unsupported assessment action")
         if self.tasks.busy:
             return
         try:
@@ -286,19 +308,24 @@ class ResourcePage(QWidget):
             self.show_result(None, "Selecione uma unidade systemd válida.")
             return
         self.output.clear()
-        self.status.setText("Avaliando encerramento…")
+        self.assessment_generation += 1
+        generation = self.assessment_generation
+        self.status.setText("Avaliando inicialização…" if action is Action.START else "Avaliando encerramento…")
+        operation = self.backend.assess_start if action is Action.START else self.backend.assess_stop
 
         def deliver(value, error):
             try:
                 unchanged = self.selected() == resource
             except ValueError:
                 unchanged = False
+            if generation != self.assessment_generation:
+                return
             if not unchanged:
                 self.invalidate_assessment()
                 return
             self.show_result(value, error)
 
-        if not self.tasks.submit(lambda: self.backend.assess_stop(resource), deliver):
+        if not self.tasks.submit(lambda: operation(resource), deliver):
             self.status.setText("Outra consulta está em andamento.")
 
     def edit_policy(self):
