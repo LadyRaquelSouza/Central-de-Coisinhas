@@ -36,3 +36,7 @@ Qualquer mudança nos bytes, presença/ausência, ordem vinculada, metadados de 
 Testar ausência versus vazio, alteração de um byte, mudança de data, âncora com mesma chave e escopo diferente, evidência reordenada, diagnóstico alterado, relatório incompatível, versão desconhecida, cancelamento, decisão não reconhecida e tentativa de reutilização. Não usar chaves de produção, inventário pessoal ou rede. Todos os caminhos mantêm safe_for_mutation false.
 
 B01–B10 permanecem abertos. CI e revisão documental exigidos antes de incorporar.
+
+## E3.4d2a — snapshot de emissão
+
+Base 766dfd3 (#173), CI e GUI aprovados. Projeção explícita dos modelos atuais, falha em deriva de campos, JSON UTF-8 ordenado, domínio SHA-256 versionado, limite de saída 8 MiB. Snapshot recompõe relatório a partir das entradas; assinatura e âncoras vinculadas por digest, escopo e ordem. Anchor atual só possui signer_id, public_key, contract_ids; validade/revogação não simuladas. Seis métodos de teste. Sem decodificador de snapshot, persistência ou decisão. E3.4d2b deverá conferir projeções de recursos e mudanças, vetores fixos independentes, limites e política de versão do avaliador antes de d3. CI pendente. B01–B10 abertos.
