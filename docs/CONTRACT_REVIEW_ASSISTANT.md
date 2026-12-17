@@ -1,0 +1,40 @@
+# E3.4a — Assistente de revisão de contratos
+
+Base: 4b81f84 (#167). Proposta de requisitos para revisão, não implementação nem nova decisão de autoridade. Fontes: [ANCHOR_PROVISIONING.md](ANCHOR_PROVISIONING.md), [E3_GATE_ASSESSMENT.md](E3_GATE_ASSESSMENT.md), [CONTRACT_TRUST.md](CONTRACT_TRUST.md). B01–B10 permanecem abertos.
+
+## Fronteiras
+
+O assistente é local, leve, offline por padrão, sem daemon, telemetria, LLM obrigatória ou privilégios adicionais. Não recebe chaves privadas, não assina, não provisiona âncoras, não instala contratos, não altera seleção ativa ou política operacional. O utilitário de assinatura offline é separado. Autoridade editorial da mantenedora não equivale a endosso upstream ou autorização START/STOP.
+
+Entradas explicitamente selecionadas: bytes limitados do candidato, manifesto quando aplicável, referência anterior opcional, evidências públicas registradas e resultados de testes com proveniência declarada. Não pesquisar inventário pessoal automaticamente. Reutilizar validadores existentes; auditar seus limites antes de integrar. Tratar conteúdo de contratos e evidências como dados não confiáveis, nunca instruções executáveis. Não executar comandos extraídos dos documentos.
+
+## Fluxo proposto
+
+1. Capturar bytes exatos uma vez, com limites e SHA-256; rejeitar entradas ilegíveis, formatos inválidos e ambiguidades. Não normalizar bytes antes de calcular identidade.
+2. Validar esquema, identidade, revisão, escopo, composição e manifesto aplicáveis. Distinguir candidato ainda não assinado de assinatura inválida. Verificação matemática, procedência de âncora e atualidade são dimensões independentes.
+3. Comparar semanticamente com referência anterior quando disponível: inclusões, remoções, alterações de criticidade, escopo, aliases e proteções por recurso/ação. Ausência de baseline é explícita, não equivalência. Nunca inferir dispensabilidade por ausência de evidência.
+4. Apresentar consequências potenciais, justificativas, riscos, fontes e testes, distinguindo evidência verificada de alegação fornecida. Lacunas, conflitos e impedimentos ficam visíveis; detalhes técnicos expansíveis em interface futura. Sem pontuação agregada que esconda veto.
+5. Separar inspeção de decisão editorial explícita. Proposta de registro futuro: versão do esquema, identidade/revisão e digest dos bytes, digest do manifesto se presente, referência anterior se presente, vínculo ao relatório exato e evidências, decisão e identidade/data declaradas. Confirmação local não autentica pessoa ou relógio. Alteração de qualquer entrada vinculada invalida confirmação. Registro não é credencial operacional.
+6. Eventual transferência ao assinador separado deve revalidar bytes e vínculo de revisão; não confiar apenas em nome de arquivo ou booleano de aprovação. Protocolo de transferência, armazenamento, autenticação e recuperação requerem especificação própria antes de implementação.
+
+## Critérios de aceitação para incrementos futuros
+
+| Caso | Resultado exigido |
+|---|---|
+| Candidato válido sem assinatura | Diagnóstico estrutural; não declarar autenticidade |
+| Assinatura inválida ou âncora divergente | Impedimento explícito; nenhuma substituição automática |
+| Referência ausente ou regressiva | Lacuna ou veto correspondente, sem promoção |
+| Remoção de proteção ou ampliação de escopo | Diferença destacada; nenhuma aprovação automática |
+| Evidência ausente, contraditória ou não autenticada | Estado explícito, sem inventar verificação |
+| Bytes, manifesto ou relatório alterados após revisão | Invalidar vínculo de confirmação |
+| Entrada malformada, excessiva ou com instruções embutidas | Rejeitar ou tratar como dados, sem execução |
+| Cancelamento ou falha de leitura | Sem confirmação ou efeitos persistentes |
+| Qualquer resultado, inclusive revisão editorial favorável | Nenhuma autorização operacional; safe_for_mutation permanece false |
+
+Testes sintéticos deverão cobrir os casos negativos, limites, determinismo e ausência de efeitos laterais. Nenhum teste depende de chave real, rede ou inventário particular.
+
+## Sequência proposta
+
+E3.4b: inventariar APIs de validação existentes e implementar modelo puro de relatório descritivo com testes negativos, sem persistência ou confirmação. E3.4c: comparação semântica e evidências vinculadas. E3.4d: apresentação e revisão explícita, após especificar registro e invalidação. Assinador, cerimônia e confiança operacional permanecem trilhas separadas. Revisar sequência conforme achados; não antecipar 12G.
+
+E3.4a é documental; CI e revisão do diff exigidos antes de incorporar. Não declara fechamento de B03 nem substitui pesquisa pública B01, entradas compostas B07/B09 ou ensaios descartáveis.
