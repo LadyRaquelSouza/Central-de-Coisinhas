@@ -2,10 +2,13 @@
 from datetime import date
 import json
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QLabel, QLineEdit,
-                               QPushButton, QPlainTextEdit, QFileDialog)
+                               QPushButton, QPlainTextEdit, QFileDialog, QInputDialog)
 from .contracts import MAX_BYTES
 from .contract_manifest import MAX_BYTES as MANIFEST_MAX
 from .review_input import capture
+from .contract_signature import Anchor, MAX_ANCHORS
+from .contract_review_report import MAX_EVIDENCE, MAX_EVIDENCE_BYTES
+from .contracts import reference
 from .contract_review_snapshot import snapshot
 
 
@@ -20,7 +23,7 @@ class ReviewPage(QWidget):
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("Revisão editorial de contratos"))
         notice = QLabel("Somente leitura. Sem assinatura, instalação ou autorização. "
-                        "Âncoras e evidências ainda indisponíveis nesta interface.")
+                        "Procedência de âncoras e alegações de evidência não autenticadas.")
         notice.setWordWrap(True)
         layout.addWidget(notice)
         self.reference_date = QLineEdit(date.today().isoformat())
@@ -34,6 +37,12 @@ class ReviewPage(QWidget):
                                   ("signature", "Assinatura binária", 64)):
             button = QPushButton("Selecionar " + label)
             button.clicked.connect(lambda checked=False, k=key, l=limit: self.select_optional(k, l))
+            layout.addWidget(button)
+            self.optional_buttons.append(button)
+        for label, handler in (("Adicionar âncora pública", self.add_anchor),
+                               ("Adicionar evidência", self.add_evidence)):
+            button = QPushButton(label)
+            button.clicked.connect(handler)
             layout.addWidget(button)
             self.optional_buttons.append(button)
         self.input_status = QLabel("Entradas complementares: nenhuma")
@@ -78,9 +87,66 @@ class ReviewPage(QWidget):
         if not self.tasks.submit(lambda: capture(path, limit), deliver):
             self.output.setPlainText("Aguarde a consulta em andamento.")
 
+    def add_anchor(self):
+        self.clear_review()
+        existing = self.inputs.get("anchors", ())
+        if len(existing) >= MAX_ANCHORS:
+            return
+        signer, ok = QInputDialog.getText(self, "Âncora", "Identificador do signatário")
+        if not ok:
+            return
+        scope, ok = QInputDialog.getText(self, "Âncora", "IDs de contratos separados por vírgula")
+        if not ok:
+            return
+        def convert(raw):
+            anchor = Anchor(signer, raw, tuple(x.strip() for x in scope.split(",")))
+            if any(a.signer_id == anchor.signer_id or a.public_key == raw for a in existing):
+                raise ValueError("Duplicate anchor")
+            return anchor
+        self.add_file_entry("anchors", existing, 32, convert)
+
+    def add_evidence(self):
+        self.clear_review()
+        existing = self.inputs.get("evidence", ())
+        if len(existing) >= MAX_EVIDENCE:
+            return
+        source, ok = QInputDialog.getText(self, "Evidência", "URL HTTPS declarada (não consultada)")
+        if not ok:
+            return
+        claim, ok = QInputDialog.getText(self, "Evidência", "Alegação declarada")
+        if not ok:
+            return
+        def convert(raw):
+            reference(source)
+            if not 1 <= len(claim) <= 512 or not claim.strip() or not claim.isprintable() or not raw:
+                raise ValueError("Invalid evidence")
+            entry = (source, claim, raw)
+            if entry in existing:
+                raise ValueError("Duplicate evidence")
+            return entry
+        self.add_file_entry("evidence", existing, MAX_EVIDENCE_BYTES, convert)
+
+    def add_file_entry(self, key, existing, limit, convert):
+        path, _ = QFileDialog.getOpenFileName(self, "Selecionar arquivo local")
+        if not path:
+            return
+        generation = self.generation
+        def deliver(entry, error):
+            if generation != self.generation:
+                return
+            if error:
+                self.output.setPlainText("Entrada complementar inválida.")
+                return
+            self.inputs[key] = existing + (entry,)
+            self.update_status()
+        if not self.tasks.submit(lambda: convert(capture(path, limit)), deliver):
+            self.output.setPlainText("Aguarde a consulta em andamento.")
+
     def update_status(self):
         labels = {"baseline_raw": "contrato anterior", "manifest_raw": "manifesto",
-                  "signature": "assinatura"}
+                  "signature": "assinatura",
+                  "anchors": f"âncoras ({len(self.inputs.get('anchors', ()))})",
+                  "evidence": f"evidências ({len(self.inputs.get('evidence', ()))})"}
         self.input_status.setText("Entradas complementares: " +
                                   (", ".join(labels[k] for k in self.inputs) or "nenhuma"))
 
