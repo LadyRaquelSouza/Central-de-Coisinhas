@@ -575,3 +575,33 @@ class ReviewPageTests(unittest.TestCase):
                          (Anchor("test-signer", b"x"*32, ("test-contract",)),))
         self.page.inspect_bytes(REVIEW_RAW)
         self.assertIsNone(self.page.reviewed)
+
+    def test_worker_composite_parity(self):
+        from datetime import date
+        from PySide6.QtCore import QThread
+        from PySide6.QtTest import QTest
+        from central_de_coisinhas.gui_review import evaluate
+        from central_de_coisinhas.contract_review_snapshot import snapshot
+        calls = []
+        entry = ("https://example.org/a", "Claim", b"document")
+        self.page.inputs.update(baseline_raw=REVIEW_RAW, evidence=(entry,))
+        def run(*args):
+            calls.append(QThread.currentThread() != self.app.thread())
+            return evaluate(*args)
+        with patch("central_de_coisinhas.gui_review.QFileDialog.getOpenFileName",
+                   return_value=("candidate", "")), patch(
+                       "central_de_coisinhas.gui_review.capture", return_value=REVIEW_RAW), patch(
+                           "central_de_coisinhas.gui_review.evaluate", side_effect=run):
+            self.page.choose.click()
+            for _ in range(200):
+                if not self.tasks.busy:
+                    break
+                QTest.qWait(10)
+        self.assertFalse(self.tasks.busy)
+        self.assertEqual(calls, [True])
+        self.assertEqual(self.page.reviewed, snapshot(REVIEW_RAW, today=date(2026, 12, 17),
+                                                     baseline_raw=REVIEW_RAW, evidence=(entry,)))
+        self.assertEqual(self.page.review_inputs[0], REVIEW_RAW)
+        self.page.reference_date.setText("2026-12-18")
+        self.assertIsNone(self.page.review_inputs)
+        self.assertIsNone(self.page.reviewed)
