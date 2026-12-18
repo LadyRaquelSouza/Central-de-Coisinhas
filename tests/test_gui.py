@@ -508,3 +508,28 @@ class ReviewPageTests(unittest.TestCase):
             if self.tasks.busy:
                 self.tasks.task.wait()
                 self.app.processEvents()
+
+    def test_composite_baseline_parity(self):
+        from datetime import date
+        from central_de_coisinhas.contract_review_snapshot import snapshot
+        self.page.inputs["baseline_raw"] = REVIEW_RAW
+        self.page.inspect_bytes(REVIEW_RAW)
+        self.assertEqual(self.page.reviewed, snapshot(
+            REVIEW_RAW, today=date(2026, 12, 17), baseline_raw=REVIEW_RAW))
+        self.page.clear_button.click()
+        self.assertEqual(self.page.inputs, {})
+        self.assertIsNone(self.page.reviewed)
+
+    def test_optional_cancel_invalidates(self):
+        self.page.inputs["baseline_raw"] = REVIEW_RAW
+        self.page.inspect_bytes(REVIEW_RAW)
+        with patch("central_de_coisinhas.gui_review.QFileDialog.getOpenFileName",
+                   return_value=("", "")):
+            self.page.optional_buttons[0].click()
+        self.assertNotIn("baseline_raw", self.page.inputs)
+        self.assertIsNone(self.page.reviewed)
+
+    def test_signature_without_manifest_rejected(self):
+        self.page.inputs["signature"] = b"x" * 64
+        self.page.inspect_bytes(REVIEW_RAW)
+        self.assertIsNone(self.page.reviewed)
