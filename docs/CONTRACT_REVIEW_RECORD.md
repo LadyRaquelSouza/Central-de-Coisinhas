@@ -66,3 +66,9 @@ Base f6e3c5e (#178), CI e GUI aprovados. Seleção explícita de baseline, manif
 ## E3.4d4b2b1 — âncoras e evidências locais
 
 Base 6e43d96 (#179), CI e GUI aprovados. Inclusão explícita de chave pública binária de 32 bytes, signatário e escopo; evidência com URL HTTPS declarada, alegação e arquivo local até 64 KiB. Até 64 entradas de cada tipo; validação em worker, descarte de entrega obsoleta, contagem visível. Sem consulta de URL, autenticação, chave privada ou provisionamento. Limpeza integral remove entradas; edição/remoção individual ainda não disponível. Dois testes Qt de captura, paridade de evidência e rejeição de âncora sem assinatura. Avaliação/renderização ainda síncronas; próximo b2b2 deve mover avaliação ao worker e testar paridade composta e invalidação antes de d4c. CI pendente. B01–B10 abertos.
+
+## E3.4d4b2b2 — avaliação em worker
+
+Base 9e212b1 (#180), CI e GUI aprovados. Seleção de candidato captura data e cópia das entradas, executa leitura, snapshot e formatação no mesmo worker; entrega por geração, sem consultar widgets no worker. Bytes e parâmetros revisados retidos em memória para futura confirmação; invalidação limpa ambos. Helper síncrono permanece para testes diretos. Um novo teste Qt de paridade composta e thread; teste anterior de cancelamento continua aplicável. Inserção de texto no widget ainda na thread gráfica; sem garantia de latência, timeout ou cancelamento de I/O. CI pendente. Antes de confirmação, revisar limites de profundidade/entrada do snapshot e correspondência estrita. B01–B10 abertos.
+
+Indicador solicitado pela mantenedora: apresentar em cada avanço progresso global 1.0 separado do incremento E3.4. Referência inicial: 15/24 etapas principais do ROADMAP concluídas (62,5%, pesos iguais, infraestrutura 12E incluída); não mede esforço restante, segurança ou prazo. Atualizar quando estado das etapas mudar; não contar PRs como percentual global.
