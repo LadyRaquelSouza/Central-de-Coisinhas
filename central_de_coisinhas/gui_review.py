@@ -12,10 +12,21 @@ from .contracts import reference
 from .contract_review_snapshot import snapshot
 
 
+def evaluate(raw, date_text, inputs):
+    today = date.fromisoformat(date_text)
+    if today.isoformat() != date_text:
+        raise ValueError("Invalid date")
+    result = snapshot(raw, today=today, **inputs)
+    rendered = json.dumps(json.loads(result.canonical), ensure_ascii=False,
+                          indent=2, sort_keys=True)
+    return result, "SHA-256: " + result.sha256 + "\n\n" + rendered
+
+
 class ReviewPage(QWidget):
     def __init__(self, tasks):
         super().__init__()
         self.reviewed = None
+        self.review_inputs = None
         self.tasks = tasks
         self.generation = 0
         self.inputs = {}
@@ -153,22 +164,21 @@ class ReviewPage(QWidget):
     def clear_review(self):
         self.generation += 1
         self.reviewed = None
+        self.review_inputs = None
         self.output.clear()
 
     def inspect_bytes(self, raw):
+        """Synchronous helper for existing direct tests; UI uses worker."""
         self.clear_review()
+        date_text, inputs = self.reference_date.text(), dict(self.inputs)
         try:
-            today = date.fromisoformat(self.reference_date.text())
-            if today.isoformat() != self.reference_date.text():
-                raise ValueError("Invalid date")
-            result = snapshot(raw, today=today, **self.inputs)
-            report = json.loads(result.canonical)
-            rendered = json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True)
+            result, rendered = evaluate(raw, date_text, inputs)
         except (ValueError, UnicodeError):
             self.output.setPlainText("Candidato ou data inválidos. Nenhuma revisão disponível.")
             return
         self.reviewed = result
-        self.output.setPlainText("SHA-256: " + result.sha256 + "\n\n" + rendered)
+        self.review_inputs = (raw, date_text, inputs)
+        self.output.setPlainText(rendered)
 
     def select_candidate(self):
         self.clear_review()
@@ -176,12 +186,20 @@ class ReviewPage(QWidget):
         if not path:
             return
         generation = self.generation
-        def deliver(raw, error):
+        date_text, inputs = self.reference_date.text(), dict(self.inputs)
+        def work():
+            raw = capture(path, MAX_BYTES)
+            result, rendered = evaluate(raw, date_text, inputs)
+            return raw, result, rendered
+        def deliver(value, error):
             if generation != self.generation:
                 return
             if error:
-                self.output.setPlainText("Não foi possível ler o candidato.")
-            else:
-                self.inspect_bytes(raw)
-        if not self.tasks.submit(lambda: capture(path, MAX_BYTES), deliver):
+                self.output.setPlainText("Candidato ou data inválidos. Nenhuma revisão disponível.")
+                return
+            raw, result, rendered = value
+            self.reviewed = result
+            self.review_inputs = (raw, date_text, inputs)
+            self.output.setPlainText(rendered)
+        if not self.tasks.submit(work, deliver):
             self.output.setPlainText("Aguarde a consulta em andamento.")
