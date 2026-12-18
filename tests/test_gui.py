@@ -533,3 +533,45 @@ class ReviewPageTests(unittest.TestCase):
         self.page.inputs["signature"] = b"x" * 64
         self.page.inspect_bytes(REVIEW_RAW)
         self.assertIsNone(self.page.reviewed)
+
+    def test_evidence_capture_and_parity(self):
+        from datetime import date
+        from central_de_coisinhas.contract_review_snapshot import snapshot
+        from PySide6.QtTest import QTest
+        entry = ("https://example.org/a", "Claim", b"document")
+        with patch("central_de_coisinhas.gui_review.QInputDialog.getText",
+                   side_effect=[(entry[0], True), (entry[1], True)]), patch(
+                       "central_de_coisinhas.gui_review.QFileDialog.getOpenFileName",
+                       return_value=("evidence", "")), patch(
+                           "central_de_coisinhas.gui_review.capture", return_value=entry[2]):
+            self.page.add_evidence()
+            for _ in range(200):
+                if not self.tasks.busy:
+                    break
+                QTest.qWait(10)
+        self.assertFalse(self.tasks.busy)
+        self.assertEqual(self.page.inputs["evidence"], (entry,))
+        self.page.inspect_bytes(REVIEW_RAW)
+        self.assertEqual(self.page.reviewed, snapshot(
+            REVIEW_RAW, today=date(2026, 12, 17), evidence=(entry,)))
+        self.page.clear_button.click()
+        self.assertEqual(self.page.inputs, {})
+
+    def test_anchor_capture(self):
+        from PySide6.QtTest import QTest
+        from central_de_coisinhas.contract_signature import Anchor
+        with patch("central_de_coisinhas.gui_review.QInputDialog.getText",
+                   side_effect=[("test-signer", True), ("test-contract", True)]), patch(
+                       "central_de_coisinhas.gui_review.QFileDialog.getOpenFileName",
+                       return_value=("key", "")), patch(
+                           "central_de_coisinhas.gui_review.capture", return_value=b"x"*32):
+            self.page.add_anchor()
+            for _ in range(200):
+                if not self.tasks.busy:
+                    break
+                QTest.qWait(10)
+        self.assertFalse(self.tasks.busy)
+        self.assertEqual(self.page.inputs["anchors"],
+                         (Anchor("test-signer", b"x"*32, ("test-contract",)),))
+        self.page.inspect_bytes(REVIEW_RAW)
+        self.assertIsNone(self.page.reviewed)
